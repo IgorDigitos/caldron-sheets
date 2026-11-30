@@ -33,7 +33,12 @@ export function BarraRecurso({ recurso, nome: nomeDado, cor, atual, max, extra =
   const nome = nomeDado ?? (ehBasico(recurso) ? NOMES_RECURSOS[recurso] : 'Recurso');
   const botoes = ehBasico(recurso) ? BOTOES[recurso] : BOTOES.STA;
   const classe = ehBasico(recurso) ? `recurso-${recurso.toLowerCase()}` : 'recurso-personalizado';
-  const pct = max > 0 ? Math.max(0, Math.min(100, (atual / max) * 100)) : 0;
+  // Com extra, a barra vai até máximo + extra: o extra é um trecho mais claro logo depois do atual
+  // (é o primeiro a sair no dano).
+  const escala = max + Math.max(0, extra);
+  const limitar = (v: number) => (escala > 0 ? Math.max(0, Math.min(100, (v / escala) * 100)) : 0);
+  const pct = limitar(atual);
+  const pctExtra = extra > 0 ? Math.min(limitar(extra), 100 - pct) : 0;
   const idInput = `${idPrefixo}-${recurso}`;
 
   const enviar = (tipo: TipoMudanca) => {
@@ -69,9 +74,10 @@ export function BarraRecurso({ recurso, nome: nomeDado, cor, atual, max, extra =
         aria-valuemin={0}
         aria-valuemax={max}
         aria-valuenow={atual}
-        aria-valuetext={`${formatar(atual)} de ${formatar(max)}`}
+        aria-valuetext={`${formatar(atual)} de ${formatar(max)}${extra > 0 ? `, mais ${formatar(extra)} extra` : ''}`}
       >
         <div class="barra-preenchida" style={{ width: `${pct}%` }} />
+        {pctExtra > 0 && <div class="barra-extra" style={{ width: `${pctExtra}%` }} />}
       </div>
       <div class="recurso-acoes">
         <label class="sr-only" for={idInput}>

@@ -71,6 +71,21 @@ describe('BarraRecurso', () => {
     expect(screen.getByRole('button', { name: 'Recuperar' })).toBeTruthy();
   });
 
+  it('extra aparece na barra como um trecho à parte, logo depois do atual', () => {
+    const { container, rerender } = render(<BarraRecurso recurso="VIDA" atual={30} max={40} onAplicar={() => {}} />);
+    const trecho = (sel: string) => container.querySelector<HTMLElement>(sel);
+    expect(trecho('.barra-extra')).toBeNull();
+    // escala = máximo + extra (40 + 10 = 50): atual 30 → 60%, extra 10 → 20%
+    rerender(<BarraRecurso recurso="VIDA" atual={30} max={40} extra={10} onAplicar={() => {}} />);
+    expect(trecho('.barra-preenchida')!.style.width).toBe('60%');
+    expect(trecho('.barra-extra')!.style.width).toBe('20%');
+    expect(screen.getByRole('meter').getAttribute('aria-valuetext')).toBe('30 de 40, mais 10 extra');
+    // Vida negativa: só o extra aparece
+    rerender(<BarraRecurso recurso="VIDA" atual={-5} max={40} extra={10} onAplicar={() => {}} />);
+    expect(trecho('.barra-preenchida')!.style.width).toBe('0%');
+    expect(trecho('.barra-extra')!.style.width).toBe('20%');
+  });
+
   it('mostra o selo de extra só quando há extra', () => {
     const { rerender } = render(<BarraRecurso recurso="VIDA" atual={45} max={45} onAplicar={() => {}} />);
     expect(screen.queryByTestId('extra-VIDA')).toBeNull();
