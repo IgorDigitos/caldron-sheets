@@ -249,24 +249,43 @@ h2 {
   border-radius: 999px;
   background: #120d16;
   overflow: hidden;
+  display: flex;
 }
 
-.barra-preenchida {
+.barra-preenchida,
+.barra-extra {
   height: 100%;
-  border-radius: inherit;
   transition: width 0.25s ease;
 }
 
-.recurso-vida .barra-preenchida {
-  background: var(--vida);
+.barra-preenchida {
+  background: var(--cor-barra);
 }
 
-.recurso-sta .barra-preenchida {
-  background: var(--sta);
+/* A ponta direita do último trecho fica arredondada. */
+.barra > :last-child {
+  border-radius: 0 999px 999px 0;
 }
 
-.recurso-mana .barra-preenchida {
-  background: var(--mana);
+.barra > :only-child {
+  border-radius: inherit;
+}
+
+/* Extra (temporário): mesma cor do recurso, num tom mais claro. */
+.barra-extra {
+  background: color-mix(in srgb, var(--cor-barra) 50%, #fff);
+}
+
+.recurso-vida {
+  --cor-barra: var(--vida);
+}
+
+.recurso-sta {
+  --cor-barra: var(--sta);
+}
+
+.recurso-mana {
+  --cor-barra: var(--mana);
 }
 
 .recurso-acoes {
@@ -1146,8 +1165,8 @@ h2 {
 }
 
 /* Recursos personalizados */
-.recurso-personalizado .barra-preenchida {
-  background: var(--cor-recurso, var(--accent));
+.recurso-personalizado {
+  --cor-barra: var(--cor-recurso, var(--accent));
 }
 
 .recursos-especiais {
