@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { criarFicha } from '../dominio/ficha';
 import { importarFicha, lerArquivo } from '../dados/exportacao';
+import { clonarFicha } from '../dados/clonagem';
 import type { RepositorioFichas, ResumoFicha } from '../dados/repositorio';
 import { nomeDoJogador, useSessao } from './papel';
 import { criarSkill, type DadosSkill } from '../dominio/skills';
@@ -62,6 +63,11 @@ export function ListaFichas({ repo, navegar, aviso }: Props) {
     });
   };
 
+  const duplicar = (f: ResumoFicha) =>
+    tentar('duplicar a ficha', async () => {
+      navegar(`/ficha/${await clonarFicha(repo, f.id)}`);
+    });
+
   const excluir = (f: ResumoFicha) =>
     tentar('excluir a ficha', async () => {
       if (!confirm(`Excluir a ficha de ${f.nome}? Isso não pode ser desfeito.`)) return;
@@ -99,6 +105,17 @@ export function ListaFichas({ repo, navegar, aviso }: Props) {
                   </span>
                 )}
               </a>
+              {ehMestre && (
+                <button
+                  type="button"
+                  class="btn-icone"
+                  aria-label={`Duplicar ${f.nome}`}
+                  title="Duplicar ficha"
+                  onClick={() => void duplicar(f)}
+                >
+                  ⧉
+                </button>
+              )}
               {ehMestre && (
                 <button
                   type="button"

@@ -89,6 +89,18 @@ describe('ListaFichas', () => {
     );
   });
 
+  it('Duplicar cria a cópia e abre ela', async () => {
+    const repo = new RepositorioMemoria();
+    await repo.salvar(criarFicha({ nome: 'Skar' }));
+    const navegar = vi.fn();
+    render(<ListaFichas repo={repo} navegar={navegar} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Duplicar Skar' }));
+    await waitFor(() => expect(navegar).toHaveBeenCalled());
+    const copia = (await repo.listar()).find((f) => f.nome === 'Skar (cópia)');
+    expect(copia).toBeTruthy();
+    expect(navegar).toHaveBeenCalledWith(`/ficha/${copia!.id}`);
+  });
+
   it('excluir pede confirmação', async () => {
     const repo = new RepositorioMemoria();
     await repo.salvar(criarFicha({ nome: 'Skar' }));
