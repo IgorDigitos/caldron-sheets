@@ -20,8 +20,14 @@ marcada, indica que o personagem **tem a perícia** e passa a mostrar **"Vantage
 | Inteligência | `INT` | Arcanismo, História, Investigação, Natureza, Religião |
 | Carisma | `CAR` | Atuação, Enganação, Intimidação, Persuasão |
 
-Total: **20 perícias**. A ordem de exibição é a da tabela (grupos na ordem acima, perícias em ordem
-alfabética dentro do grupo — já estão assim na lista enviada).
+Total: **19 perícias**. A tabela acima só diz qual atributo cada perícia usa. **Na ficha a lista é
+uma só, em ordem alfabética** (sem grupos por atributo), e cada perícia mostra a sigla do atributo
+ao lado do nome:
+
+Acrobacia (DES), Adestrar Animais (SAB), Arcanismo (INT), Atletismo (FOR), Atuação (CAR),
+Enganação (CAR), Fortitude (CON), Furtividade (DES), História (INT), Intimidação (CAR),
+Intuição (SAB), Investigação (INT), Medicina (SAB), Natureza (INT), Percepção (SAB),
+Persuasão (CAR), Prestidigitação (DES), Religião (INT), Sobrevivência (SAB).
 
 ## 3. Como fica na tela
 
@@ -31,18 +37,21 @@ Rota nova: `#/ficha/<id>/perfil`, aba **Perfil** na barra de abas da ficha
 ```
 Perfil
 └─ Perícias
-   FORÇA
-   [x] Atletismo            Vantagem ou +5
-   DESTREZA
-   [ ] Acrobacia
-   [x] Furtividade          Vantagem ou +5
-   [ ] Prestidigitação
-   CONSTITUIÇÃO
-   [ ] Fortitude
+   [ ] Acrobacia          DES
+   [ ] Adestrar Animais   SAB
+   [ ] Arcanismo          INT
+   [x] Atletismo          FOR   Vantagem ou +5
+   [ ] Atuação            CAR
+   [ ] Enganação          CAR
+   [ ] Fortitude          CON
+   [x] Furtividade        DES   Vantagem ou +5
    ...
 ```
 
-- Cada grupo é um `<fieldset>` com `<legend>` = nome do atributo (acessível e fácil de testar).
+- Lista única em **ordem alfabética** (pt-BR: `localeCompare(b, 'pt-BR')`, então acentos não
+  bagunçam — "Atuação" vem depois de "Atletismo"). Tudo dentro de um `<fieldset>` com
+  `<legend>Perícias</legend>`.
+- A sigla do atributo (FOR, DES, CON, SAB, INT, CAR) aparece discreta ao lado do nome.
 - Cada perícia é um `<label>` com `<input type="checkbox">` **à esquerda** e o nome; o clique no nome
   também marca (área de toque boa no celular).
 - Marcada → aparece o selo **"Vantagem ou +5"** à direita (texto, não só cor).
@@ -58,14 +67,15 @@ Perfil
 export const PERICIAS = [
   { id: 'atletismo', nome: 'Atletismo', atributo: 'FOR' },
   { id: 'acrobacia', nome: 'Acrobacia', atributo: 'DES' },
-  // … as 20 da tabela
+  // … as 19 da tabela
 ] as const satisfies readonly { id: string; nome: string; atributo: Atributo }[];
 
 export type IdPericia = (typeof PERICIAS)[number]['id'];
 
 export const BONUS_PERICIA = 'Vantagem ou +5';
 
-export function periciasPorAtributo(): { atributo: Atributo; pericias: … }[];
+/** As 19 perícias em ordem alfabética (pt-BR), como aparecem na ficha. */
+export function periciasEmOrdem(): readonly Pericia[];
 export function temPericia(ficha: Ficha, id: IdPericia): boolean;
 export function marcarPericia(ficha: Ficha, id: IdPericia, tem: boolean, agora = Date.now()): Ficha;
 ```
@@ -105,7 +115,7 @@ Lista de ids (e não `Record<id, boolean>`) porque é pequena, fácil de validar
 
 - Se o jogador puder: acrescentar `'pericias'` na lista de `affectedKeys().hasOnly([...])` de
   `edicaoDeJogador()` em `firestore.rules`, e validar
-  `d.pericias is list && d.pericias.size() <= 20` (+ `hasOnly` com os 20 ids).
+  `d.pericias is list && d.pericias.size() <= 19` (+ `hasOnly` com os 19 ids).
 - Se só o Mestre puder: regras não mudam para o jogador (já recusa); na tela o jogador vê as caixas
   **desabilitadas** (`disabled`) usando `ContextoSessao`.
 - Em ambos os casos: testes em `regras.nuvem.test.ts` / `regrasJogador.nuvem.test.ts`.
@@ -129,10 +139,10 @@ Lista de ids (e não `Record<id, boolean>`) porque é pequena, fácil de validar
 
 ## 7. Testes
 
-- **Unitário (domínio)**: 20 perícias, ids únicos, todo atributo válido; agrupamento na ordem certa;
+- **Unitário (domínio)**: 19 perícias, ids únicos, todo atributo válido; `periciasEmOrdem` sai em ordem alfabética pt-BR (Acrobacia primeiro, Sobrevivência por último);
   `marcarPericia` liga/desliga, não duplica, ignora id inválido, atualiza `atualizadoEm`; ficha antiga
   sem campo = nenhuma perícia.
-- **Tela (RepositorioMemoria)**: renderiza 6 grupos e 20 caixas; checkbox fica à esquerda do nome;
+- **Tela (RepositorioMemoria)**: renderiza as caixas na ordem alfabética, cada uma com a sigla do atributo; checkbox fica à esquerda do nome;
   marcar mostra "Vantagem ou +5" e salva no repositório; desmarcar esconde; jogador sem permissão vê
   desabilitado (se for a decisão).
 - **Abas**: `FichaTela.test.tsx` confere o link da aba Perfil.
