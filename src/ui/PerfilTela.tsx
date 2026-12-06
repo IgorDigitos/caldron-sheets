@@ -6,7 +6,7 @@ import {
   COMPLEMENTARES,
   definirFace,
   DESEJOS,
-  espiritoDe,
+  ESPIRITO_PADRAO,
   facesDe,
   MAX_ESPIRITO_EXTRA,
   MAX_NOME_FACE,
@@ -133,7 +133,9 @@ export function PerfilTela({ repo, id }: { repo: RepositorioFichas; id: string }
           <GrupoFaces
             titulo="Espírito"
             classe="espirito"
-            faces={[...espiritoDe(ficha), ...COMPLEMENTARES]}
+            faces={ESPIRITO_PADRAO}
+            // Almas e Ambição numa lista à parte; os criados no jogo, em outra embaixo.
+            extras={[COMPLEMENTARES, facesDe(ficha).espiritoExtra]}
             ficha={ficha}
             ehMestre={ehMestre}
             criados={facesDe(ficha).espiritoExtra.map((f) => f.id)}
@@ -177,6 +179,7 @@ function GrupoFaces(props: {
   titulo: string;
   classe?: string;
   faces: readonly Face[];
+  extras?: (readonly Face[])[];
   ficha: Ficha;
   ehMestre: boolean;
   /** Ids que podem ser renomeados/removidos (Espírito criado no jogo). */
@@ -187,51 +190,58 @@ function GrupoFaces(props: {
   children?: ComponentChildren;
 }) {
   const { ficha, ehMestre } = props;
+  const item = (f: Face) => {
+    const valor = valorFace(ficha, f.id);
+    const criado = props.criados?.includes(f.id);
+    return (
+      <li key={f.id} class="face">
+        {ehMestre ? (
+          <label class="campo face-campo">
+            <span>{f.nome}</span>
+            <Entrada
+              type="number"
+              inputMode="numeric"
+              step={1}
+              valor={String(valor)}
+              onConfirmar={(texto) => {
+                const n = texto.trim() === '' ? 0 : Number(texto);
+                return props.onValor(f.id, n);
+              }}
+            />
+          </label>
+        ) : (
+          <>
+            <span class="face-nome">{f.nome}</span>
+            <span class="face-valor" data-testid={`face-${f.id}`}>
+              {valor}
+            </span>
+          </>
+        )}
+        {ehMestre && criado && (
+          <span class="face-acoes">
+            <button type="button" class="btn-icone" aria-label={`Renomear ${f.nome}`} onClick={() => props.onRenomear?.(f)}>
+              ✎
+            </button>
+            <button type="button" class="btn-icone" aria-label={`Remover ${f.nome}`} onClick={() => props.onRemover?.(f)}>
+              ✕
+            </button>
+          </span>
+        )}
+      </li>
+    );
+  };
   return (
     <fieldset class={`grupo-faces ${props.classe ?? ''}`}>
       <legend>{props.titulo}</legend>
-      <ul>
-        {props.faces.map((f) => {
-          const valor = valorFace(ficha, f.id);
-          const criado = props.criados?.includes(f.id);
-          return (
-            <li key={f.id} class="face">
-              {ehMestre ? (
-                <label class="campo face-campo">
-                  <span>{f.nome}</span>
-                  <Entrada
-                    type="number"
-                    inputMode="numeric"
-                    step={1}
-                    valor={String(valor)}
-                    onConfirmar={(texto) => {
-                      const n = texto.trim() === '' ? 0 : Number(texto);
-                      return props.onValor(f.id, n);
-                    }}
-                  />
-                </label>
-              ) : (
-                <>
-                  <span class="face-nome">{f.nome}</span>
-                  <span class="face-valor" data-testid={`face-${f.id}`}>
-                    {valor}
-                  </span>
-                </>
-              )}
-              {ehMestre && criado && (
-                <span class="face-acoes">
-                  <button type="button" class="btn-icone" aria-label={`Renomear ${f.nome}`} onClick={() => props.onRenomear?.(f)}>
-                    ✎
-                  </button>
-                  <button type="button" class="btn-icone" aria-label={`Remover ${f.nome}`} onClick={() => props.onRemover?.(f)}>
-                    ✕
-                  </button>
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <ul>{props.faces.map(item)}</ul>
+      {props.extras?.map(
+        (lista, i) =>
+          lista.length > 0 && (
+            <ul key={i} class="faces-extras">
+              {lista.map(item)}
+            </ul>
+          ),
+      )}
       {props.children}
     </fieldset>
   );
