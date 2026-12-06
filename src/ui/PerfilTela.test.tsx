@@ -126,17 +126,16 @@ describe('PerfilTela — Talentos', () => {
 });
 
 describe('PerfilTela — Faces da Alma', () => {
-  it('mostra os 4 grupos; Mestre muda valor', async () => {
+  it('mostra os 3 grupos (Almas e Ambição dentro do Espírito); Mestre muda valor', async () => {
     const { salva } = await montar(MESTRE);
     const faces = screen.getByRole('region', { name: 'Faces da Alma' });
     expect(within(faces).getAllByRole('group').map((g) => g.querySelector('legend')!.textContent)).toEqual([
       'Espírito',
       'Virtudes',
       'Desejos',
-      'Atributos complementares',
     ]);
     const espirito = within(faces).getByRole('group', { name: 'Espírito' });
-    expect(within(espirito).getAllByRole('spinbutton')).toHaveLength(5);
+    expect(within(espirito).getAllByRole('spinbutton')).toHaveLength(7);
     fireEvent.change(within(faces).getByLabelText('Ira'), { target: { value: '3' } });
     fireEvent.change(within(faces).getByLabelText('Almas'), { target: { value: '-2' } });
     await waitFor(async () => expect(facesDe(await salva()).valores).toEqual({ ira: 3, almas: -2 }));
