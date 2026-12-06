@@ -46,7 +46,7 @@ describe('PerfilTela — seções', () => {
 });
 
 describe('PerfilTela — Identidade', () => {
-  it('Mestre muda nome, raça, classe e classe informal', async () => {
+  it('Mestre muda nome, raça, classe, classe informal, idioma, altura, alinhamento e idade', async () => {
     const { salva } = await montar(MESTRE);
     const id = screen.getByRole('region', { name: 'Identidade' });
     fireEvent.change(within(id).getByLabelText('Nome'), { target: { value: 'Skar' } });
@@ -55,6 +55,11 @@ describe('PerfilTela — Identidade', () => {
     fireEvent.change(within(id).getByLabelText('Raça'), { target: { value: 'Anão' } });
     fireEvent.change(within(id).getByLabelText('Classe informal'), { target: { value: 'Punho de Ferro' } });
     await waitFor(async () => expect((await salva()).classeInformal).toBe('Punho de Ferro'));
+    const extra = { idioma: 'Comum, Anão', altura: '1,45 m', alinhamento: 'Leal e Bom', idade: '87' };
+    for (const [rotulo, valor] of [['Idioma', extra.idioma], ['Altura', extra.altura], ['Alinhamento', extra.alinhamento], ['Idade', extra.idade]]) {
+      fireEvent.change(within(id).getByLabelText(rotulo!), { target: { value: valor } });
+    }
+    await waitFor(async () => expect(await salva()).toMatchObject(extra));
     expect(await salva()).toMatchObject({ nome: 'Skar', raca: 'Anão', classe: 'Monge' });
     fireEvent.change(within(id).getByLabelText('Nome'), { target: { value: '  ' } });
     expect(screen.getByRole('heading', { level: 1, name: 'Sem nome' })).toBeTruthy();

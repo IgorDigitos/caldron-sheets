@@ -151,6 +151,7 @@ describe('lerArquivo — validação', () => {
     ['journal sem texto', (a) => ((a.journal[0] as unknown as Record<string, unknown>).texto = 3), 'journal nº 1'],
     ['journal com imagem que não está no arquivo', (a) => (a.journal[0]!.imagens = ['sumiu']), 'journal nº 1'],
     ['classe informal número', (a) => ((a.ficha as unknown as Record<string, unknown>).classeInformal = 3), 'Classe informal'],
+    ['idade número', (a) => ((a.ficha as unknown as Record<string, unknown>).idade = 30), 'Campo idade'],
     ['perícia desconhecida', (a) => ((a.ficha as unknown as Record<string, unknown>).pericias = ['voar']), 'perícias'],
     ['perícias que não é lista', (a) => ((a.ficha as unknown as Record<string, unknown>).pericias = 'furtividade'), 'perícias'],
     ['face com valor texto', (a) => (a.ficha.faces = { valores: { luz: '2' as never }, espiritoExtra: [] }), 'Faces da Alma'],

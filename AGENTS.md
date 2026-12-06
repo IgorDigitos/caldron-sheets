@@ -190,7 +190,7 @@ Dúvida sobre fórmula do Caldronis: pergunte ao Mestre, não adivinhe.
 
 Plano e decisões em `docs/plano-perfil.md`. Seções, nesta ordem:
 
-- **Identidade**: Nome, Raça, Classe e `classeInformal` (texto livre). Só o Mestre edita; saíram do
+- **Identidade**: Nome, Raça, Classe, `classeInformal`, `idioma`, `altura`, `alinhamento` e `idade` (texto livre; os 4 últimos sem migração, ausente = vazio). Só o Mestre edita; saíram do
   "Editar ficha" da FichaTela (o `Cabecalho` continua mostrando).
 - **Perícias** (`src/dominio/pericias.ts`): 19 fixas, cada uma com o atributo; tela em ordem alfabética
   pt-BR, caixa à esquerda; marcada mostra "Vantagem ou +5" (só lembrete, não mexe em rolagem). Ficha
