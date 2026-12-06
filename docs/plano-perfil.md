@@ -3,6 +3,23 @@
 > Status: **implementado** (branch `claude/profile-tab-skills-planning-ehozhr`). Perguntas que ainda
 > estavam abertas foram resolvidas com a proposta do plano — ver §10.
 
+## 0. Estado atual (para continuar em outro chat)
+
+- **Repositório:** `IgorDigitos/caldron-sheets`, branch `claude/profile-tab-skills-planning-ehozhr`
+  (ainda **sem PR** aberto). Tudo deste documento está implementado e testado nesse branch.
+- **Testes:** `npm test` (550), `npm run test:nuvem` (83, regras do Firestore) e E2E (40, desktop +
+  Pixel 7) passando; lint e tipos ok.
+- **Arquivos principais:** `src/ui/PerfilTela.tsx`, `src/ui/PainelSkills.tsx` (lista de skills
+  compartilhada entre Skills e Perfil), `src/dominio/pericias.ts`, `src/dominio/faces.ts`,
+  `firestore.rules` (`periciasValidas`), `src/dados/dexie.ts` (v6), `src/dados/exportacao.ts`.
+  Regras do projeto e resumo da aba em `AGENTS.md` (seção "Aba Perfil").
+- **Falta fazer:**
+  1. Abrir o PR e fazer merge.
+  2. Depois do merge, publicar as regras à mão (o CI não publica):
+     `npx firebase deploy --only firestore:rules --project caldron-sheets`. Sem isso o servidor
+     recusa o jogador marcando perícia.
+  3. Confirmar com o Mestre as decisões da §10 (foram usadas as propostas do plano).
+
 ## 1. Objetivo
 
 Criar uma nova aba na ficha chamada **Perfil**, com 4 seções, nesta ordem:
@@ -14,7 +31,7 @@ Criar uma nova aba na ficha chamada **Perfil**, com 4 seções, nesta ordem:
 4. **Faces da Alma** — Espírito, Virtudes, Desejos e Atributos complementares, só com valor atual.
 
 Rota nova: `#/ficha/<id>/perfil`, aba **Perfil** na barra de abas da ficha
-(Ficha · **Perfil** · Inventário · Skills · Journal · Mesa — posição a confirmar, ver §10).
+(Ficha · **Perfil** · Inventário · Skills · Journal · Mesa).
 
 ```
 Perfil
@@ -111,9 +128,8 @@ export function marcarPericia(ficha: Ficha, id: IdPericia, tem: boolean, agora =
 
 ### 3.4 Permissão
 
-**Pendente** (§10). Se o jogador puder marcar: `'pericias'` entra em `edicaoDeJogador()` no
-`firestore.rules`, validando lista com no máximo 19 ids conhecidos. Se só o Mestre: o jogador vê as
-caixas desabilitadas (`ContextoSessao`).
+**Mestre e dono da ficha** marcam. `'pericias'` entra em `edicaoDeJogador()` no `firestore.rules`
+(`periciasValidas`: lista com no máximo 19 ids conhecidos).
 
 ## 4. Seção Talentos
 
@@ -186,7 +202,7 @@ export function removerEspirito(ficha: Ficha, id: string, agora?): Ficha; // apa
 
 - Ids dos novos: `esp-…` (`novoId`). Nome obrigatório, até 40 caracteres, sem repetir nome do
   Espírito (ignorando maiúsculas e acentos).
-- Limite de atributos de Espírito criados: 10 (a confirmar).
+- Limite de atributos de Espírito criados: 10.
 - Ficha ganha `faces?: FacesAlma`.
 
 ### 5.3 Permissão
