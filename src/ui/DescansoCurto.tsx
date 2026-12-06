@@ -44,7 +44,7 @@ export function DescansoCurto({ ficha, mesa, salvar }: Props) {
     for (const m of [...minhas].reverse()) {
       const total = m.totais?.[0];
       if (m.estado !== 'feita' || typeof total !== 'number' || !m.descanso) continue;
-      nova = aplicarDescansoCurto(nova, m.descanso, total, m.id, m.texto.split(' ')[0] ?? '');
+      nova = aplicarDescansoCurto(nova, m.descanso, total, m.id, m.texto.split(' ')[0] ?? '', Date.now(), m.criadoEm);
     }
     if (nova !== ficha) void salvar(nova);
   });
