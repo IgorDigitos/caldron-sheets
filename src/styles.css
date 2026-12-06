@@ -1679,32 +1679,49 @@ button.aba.ativa {
   column-gap: 24px;
 }
 
-.grupo-faces.espirito li:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
-  justify-self: center;
-  width: calc(50% - 12px);
+.grupo-faces .faces-extras {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
 }
 
 .face {
-  display: flex;
+  /* Nome | ✎ ✕ (só nos criados) | valor: a caixa do valor fica sempre na mesma coluna. */
+  display: grid;
+  grid-template-columns: 1fr auto auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  column-gap: 6px;
   min-height: 36px;
 }
 
 .face-campo {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex: 1;
+  display: contents;
   color: var(--fg);
+}
+
+.face-campo input,
+.face-valor {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.face-acoes {
+  grid-column: 2;
+  grid-row: 1;
 }
 
 .face-campo input {
   width: 64px;
   text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+/* Sem as setinhas de aumentar/diminuir: o valor fica no centro de verdade. */
+.face-campo input::-webkit-inner-spin-button,
+.face-campo input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .face-valor {
