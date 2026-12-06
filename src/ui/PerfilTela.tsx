@@ -132,7 +132,8 @@ export function PerfilTela({ repo, id }: { repo: RepositorioFichas; id: string }
         <div class="grade-faces">
           <GrupoFaces
             titulo="Espírito"
-            faces={espiritoDe(ficha)}
+            classe="espirito"
+            faces={[...espiritoDe(ficha), ...COMPLEMENTARES]}
             ficha={ficha}
             ehMestre={ehMestre}
             criados={facesDe(ficha).espiritoExtra.map((f) => f.id)}
@@ -155,7 +156,6 @@ export function PerfilTela({ repo, id }: { repo: RepositorioFichas; id: string }
             [
               ['Virtudes', VIRTUDES],
               ['Desejos', DESEJOS],
-              ['Atributos complementares', COMPLEMENTARES],
             ] as const
           ).map(([titulo, faces]) => (
             <GrupoFaces
@@ -175,6 +175,7 @@ export function PerfilTela({ repo, id }: { repo: RepositorioFichas; id: string }
 
 function GrupoFaces(props: {
   titulo: string;
+  classe?: string;
   faces: readonly Face[];
   ficha: Ficha;
   ehMestre: boolean;
@@ -187,7 +188,7 @@ function GrupoFaces(props: {
 }) {
   const { ficha, ehMestre } = props;
   return (
-    <fieldset class="grupo-faces">
+    <fieldset class={`grupo-faces ${props.classe ?? ''}`}>
       <legend>{props.titulo}</legend>
       <ul>
         {props.faces.map((f) => {

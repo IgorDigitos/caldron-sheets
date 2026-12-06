@@ -1663,9 +1663,26 @@ button.aba.ativa {
 
 @media (min-width: 720px) {
   .grade-faces {
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    grid-template-columns: 1fr 1fr;
     align-items: start;
   }
+}
+
+/* Espírito (com Almas e Ambição) ocupa a linha toda, em duas colunas; o último sem par fica no meio. */
+.grupo-faces.espirito {
+  grid-column: 1 / -1;
+}
+
+.grupo-faces.espirito ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 24px;
+}
+
+.grupo-faces.espirito li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: calc(50% - 12px);
 }
 
 .face {
