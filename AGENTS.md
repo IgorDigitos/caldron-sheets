@@ -198,7 +198,7 @@ Plano e decisões em `docs/plano-perfil.md`. Seções, nesta ordem:
   aceita os 19 ids — mudou a lista? mude as regras junto.
 - **Talentos**: skills de categoria `talento` (mesma coleção `skills`).
 - **Faces da Alma** (`src/dominio/faces.ts`): Espírito (Luz, Sombra, Equilíbrio, Caos, Força + até 10
-  criados no jogo, ids `esp-…`, só daquela ficha), Virtudes (9), Desejos (9), complementares (Almas,
+  criados no jogo, ids `esp-…`, só daquela ficha), Virtudes (10), Desejos (10), complementares (Almas,
   Ambição). Só valor atual, **inteiro** (pode ser negativo); sem extra/perda/histórico; fora de fórmulas.
   Ficha guarda `faces: { valores, espiritoExtra }`. **Só o Mestre** muda (jogador é recusado nas regras).
   A "Força" do Espírito não é o atributo FOR.

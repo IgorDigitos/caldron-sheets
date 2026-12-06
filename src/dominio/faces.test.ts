@@ -30,11 +30,12 @@ describe('Faces da Alma — listas', () => {
       'Esperança',
       'Honra',
       'Fortaleza',
+      'Prudência',
       'Justiça',
       'Fé',
       'Valentia',
     ]);
-    expect(nomes(DESEJOS)).toEqual(['Ganância', 'Ira', 'Orgulho', 'Melancolia', 'Infâmia', 'Covardia', 'Corrupção', 'Dúvida', 'Preguiça']);
+    expect(nomes(DESEJOS)).toEqual(['Ganância', 'Ira', 'Orgulho', 'Melancolia', 'Infâmia', 'Covardia', 'Luxúria', 'Corrupção', 'Dúvida', 'Preguiça']);
     expect(nomes(COMPLEMENTARES)).toEqual(['Almas', 'Ambição']);
     const ids = [...ESPIRITO_PADRAO, ...VIRTUDES, ...DESEJOS, ...COMPLEMENTARES].map((f) => f.id);
     expect(new Set(ids).size).toBe(ids.length);
