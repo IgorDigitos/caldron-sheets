@@ -63,8 +63,14 @@ export function useFicha(repo: RepositorioFichas, id: string) {
       if (atualizada) void repo.salvar(atualizada).catch(() => {});
       setFicha(atualizada ?? f ?? null);
     });
+    // Ao vivo: sem isso, a próxima ação daqui grava a cópia velha por cima do que outro aparelho mudou.
+    const parar = repo.observarFichas((fichas) => {
+      const f = fichas.find((x) => x.id === id);
+      if (vivo && f) setFicha(f);
+    });
     return () => {
       vivo = false;
+      parar();
     };
   }, [repo, id]);
   return [ficha, setFicha] as const;

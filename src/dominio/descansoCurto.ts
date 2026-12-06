@@ -41,8 +41,11 @@ export function textoRolagem(d: DadoDescanso): string {
   return `${expressao(d)} ${NOMES_RECURSOS[d.recurso]} (descanso curto)`;
 }
 
-export function jaAplicada(ficha: Ficha, rolagemId: string): boolean {
-  return ficha.historico.some((e) => e.rolagem === rolagemId);
+export function jaAplicada(ficha: Ficha, rolagemId: string, pedidaEm = Infinity): boolean {
+  const maisVelha = ficha.historico.at(-1);
+  // Histórico cheio e a rolagem é mais velha que tudo nele: o id dela pode ter saído da lista.
+  const saiuDaLista = ficha.historico.length >= LIMITE_HISTORICO && maisVelha !== undefined && pedidaEm < maisVelha.em;
+  return saiuDaLista || ficha.historico.some((e) => e.rolagem === rolagemId);
 }
 
 /**
@@ -56,8 +59,10 @@ export function aplicarDescansoCurto(
   rolagemId: string,
   dados: string,
   agora = Date.now(),
+  /** Quando a rolagem foi pedida (`criadoEm` da mensagem). */
+  pedidaEm = agora,
 ): Ficha {
-  if (jaAplicada(ficha, rolagemId) || !Number.isFinite(total)) return ficha;
+  if (jaAplicada(ficha, rolagemId, pedidaEm) || !Number.isFinite(total)) return ficha;
   const valor = Math.max(0, Math.round(total));
   const antes = ficha.atuais[recurso];
   const depois = Math.max(antes, Math.min(ficha.maximos[recurso], antes + valor));

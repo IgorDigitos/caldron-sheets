@@ -22,6 +22,16 @@ function aplicarNa(recurso: string, rotuloQtd: string, valor: string, botao: str
 }
 
 describe('FichaTela', () => {
+  it('ao vivo: dano dado em outro aparelho aparece e não é apagado pela próxima ação daqui', async () => {
+    const { repo, ficha } = await montar();
+    // Mestre dá 8 de dano pelo Board, noutro aparelho.
+    await repo.salvar({ ...ficha, atuais: { ...ficha.atuais, VIDA: 37 }, atualizadoEm: ficha.atualizadoEm + 1 });
+    await waitFor(() => expect(screen.getByTestId('valor-VIDA').textContent).toBe('37 / 45'));
+    // O jogador gasta STA aqui: a Vida tem que continuar 37.
+    aplicarNa('Stamina', 'Quantidade de Stamina', '3', 'Gastar');
+    await waitFor(async () => expect((await repo.obter(ficha.id))!.atuais).toMatchObject({ VIDA: 37, STA: 17 }));
+  });
+
   it('mostra cabeçalho, recursos e valores calculados do Skar', async () => {
     await montar();
     expect(screen.getByText('Humano · Pugilista · Nível 2')).toBeTruthy();

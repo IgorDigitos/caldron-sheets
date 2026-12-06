@@ -63,6 +63,16 @@ describe('aplicarDescansoCurto', () => {
     expect(uma.atuais.STA).toBe(15);
   });
 
+  it('não aplica de novo quando a rolagem já saiu do histórico cheio', () => {
+    let f = aplicarDescansoCurto(cansado(), 'VIDA', 7, 'r1', '2d5', T + 1, T);
+    for (let i = 0; i < LIMITE_HISTORICO; i++) f = aplicar(f, 'STA', 'dano', 0.1, T + 10 + i);
+    expect(f.historico.some((e) => e.rolagem === 'r1')).toBe(false);
+    const vida = f.atuais.VIDA;
+    expect(aplicarDescansoCurto(f, 'VIDA', 7, 'r1', '2d5', T + 100, T)).toBe(f);
+    // Pedido mais novo que tudo no histórico cheio ainda vale.
+    expect(aplicarDescansoCurto(f, 'VIDA', 2, 'r2', '2d5', T + 101, T + 100).atuais.VIDA).toBe(vida + 2);
+  });
+
   it('vale a partir de Vida negativa; total inválido não muda nada', () => {
     const f = aplicar(skar(), 'VIDA', 'dano', 50, T);
     expect(aplicarDescansoCurto(f, 'VIDA', 3, 'r', '2d5').atuais.VIDA).toBe(-2);
