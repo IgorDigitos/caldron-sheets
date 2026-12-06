@@ -117,7 +117,7 @@ describe('skill que custa Ímpeto', () => {
     const { unmount } = render(com(MESTRE, <SkillsTela repo={repo} id={f.id} />));
     await screen.findByRole('heading', { name: 'Skar Lionet' });
     expect(screen.getByTestId('resumo-recursos').textContent).toContain('Ímpeto 2/4');
-    fireEvent.click(screen.getByRole('button', { name: '+ Técnica' }));
+    fireEvent.click(await screen.findByRole('button', { name: '+ Técnica' }));
     fireEvent.input(screen.getByLabelText('Nome'), { target: { value: 'Golpe Impetuoso' } });
     fireEvent.click(screen.getByRole('button', { name: '+ Adicionar custo' }));
     fireEvent.change(screen.getByLabelText('Recurso do custo 1'), { target: { value: IMPETO.id } });

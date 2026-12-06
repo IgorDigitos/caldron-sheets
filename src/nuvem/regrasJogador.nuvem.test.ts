@@ -13,6 +13,8 @@ import {
 import { PORTAS_EMULADOR, PROJETO_EMULADOR } from './config';
 import { alterar, aplicar, criarFicha, definirExtra, descansoLongo, type Ficha } from '../dominio/ficha';
 import { movimentarMoeda } from '../dominio/inventario';
+import { marcarPericia } from '../dominio/pericias';
+import { adicionarEspirito, definirFace } from '../dominio/faces';
 import { criarSkill, usarSkill } from '../dominio/skills';
 import { criarDefRecurso, desabilitarRecurso, habilitarRecurso } from '../dominio/recursos';
 import { SKAR } from '../rules/fixtures/skar';
@@ -154,6 +156,42 @@ describe('jogador — o que ele NÃO pode mudar', () => {
     await assertFails(jogador().doc(`usuarios/${JOGADOR}`).set({ usuario: 'thainan', papel: 'jogador', criadoEm: 2 }));
     await assertFails(jogador().doc('usuarios/novo').set({ usuario: 'novo', papel: 'jogador', criadoEm: 1 }));
     await assertFails(jogador().collection('usuarios').get());
+  });
+});
+
+describe('aba Perfil', () => {
+  it('jogador marca e desmarca perícias da própria ficha', async () => {
+    let f = marcarPericia(skarDoJogador(), 'furtividade', true, 2000);
+    await assertSucceeds(gravar(f));
+    f = marcarPericia(f, 'atletismo', true, 3000);
+    await assertSucceeds(gravar(f));
+    await assertSucceeds(gravar(marcarPericia(f, 'furtividade', false, 4000)));
+  });
+
+  it('ficha antiga sem o campo: jogador consegue marcar a primeira perícia', async () => {
+    const antiga: Partial<Ficha> = skarDoJogador();
+    delete antiga.pericias;
+    await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('personagens/skar').set(json(antiga)));
+    await assertSucceeds(gravar({ ...antiga, pericias: ['medicina'], atualizadoEm: 2000 }));
+  });
+
+  it('jogador NÃO grava perícia desconhecida nem lista com outra coisa', async () => {
+    const f = skarDoJogador();
+    await assertFails(gravar({ ...f, pericias: ['voar'], atualizadoEm: 2000 }));
+    await assertFails(gravar({ ...f, pericias: 'furtividade', atualizadoEm: 2000 }));
+  });
+
+  it('jogador NÃO muda Faces da Alma nem classe informal', async () => {
+    const f = skarDoJogador();
+    await assertFails(gravar(definirFace(f, 'ira', 2, 2000)));
+    await assertFails(gravar(adicionarEspirito(f, 'Vazio', 2000)));
+    await assertFails(gravar({ ...f, classeInformal: 'Punho de Ferro', atualizadoEm: 2000 }));
+  });
+
+  it('Mestre muda tudo do Perfil', async () => {
+    let f = definirFace(adicionarEspirito(skarDoJogador(), 'Vazio', 2000), 'luz', 3, 2000);
+    f = marcarPericia({ ...f, classeInformal: 'Punho de Ferro' }, 'medicina', true, 2000);
+    await assertSucceeds(mestre().doc('personagens/skar').set(json(f)));
   });
 });
 

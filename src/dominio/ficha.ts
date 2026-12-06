@@ -12,6 +12,8 @@ import {
 import { formatar, type ErroCampo } from '../rules/motor';
 import { carteiraVazia, type Carteira } from './inventario';
 import { novoId } from './id';
+import type { FacesAlma } from './faces';
+import type { IdPericia } from './pericias';
 
 export const RECURSOS = ['VIDA', 'STA', 'MANA'] as const;
 export type Recurso = (typeof RECURSOS)[number];
@@ -88,6 +90,12 @@ export interface Ficha extends FichaRegras {
   nome: string;
   raca: string;
   classe: string;
+  /** Classe informal (título, apelido de classe). Texto livre; ausente em fichas antigas = ''. */
+  classeInformal?: string;
+  /** Perícias que o personagem tem (aba Perfil). Ausente em fichas antigas = nenhuma. */
+  pericias?: IdPericia[];
+  /** Faces da Alma (aba Perfil). Ausente em fichas antigas = tudo 0, Espírito padrão. */
+  faces?: FacesAlma;
   /** Valores derivados já calculados (Vida máx., STA máx., Corpo…). */
   maximos: Record<Derivado, number>;
   atuais: Record<Recurso, number>;
@@ -122,7 +130,7 @@ function atributosBase(valor: number): Record<Atributo, ValorAtributo> {
 
 /** Ficha nova com os recursos cheios. */
 export function criarFicha(
-  dados: Partial<Pick<Ficha, 'nome' | 'raca' | 'classe' | 'nivel' | 'atributos' | 'ajustes'>> = {},
+  dados: Partial<Pick<Ficha, 'nome' | 'raca' | 'classe' | 'classeInformal' | 'nivel' | 'atributos' | 'ajustes'>> = {},
   agora = Date.now(),
 ): Ficha {
   const regras: FichaRegras = {
@@ -138,6 +146,9 @@ export function criarFicha(
     nome: dados.nome?.trim() || 'Sem nome',
     raca: dados.raca ?? '',
     classe: dados.classe ?? '',
+    classeInformal: dados.classeInformal ?? '',
+    pericias: [],
+    faces: { valores: {}, espiritoExtra: [] },
     ...regras,
     maximos,
     atuais: { VIDA: maximos.VIDA, STA: maximos.STA, MANA: maximos.MANA },

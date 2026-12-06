@@ -135,7 +135,8 @@ Dúvida sobre fórmula do Caldronis: pergunte ao Mestre, não adivinhe.
   `usuarios/{uid} { usuario, papel: 'jogador' }`. A ficha ganha `donoUid` (escolhido em "Editar ficha").
 - Jogador: vê só as fichas com `donoUid` dele (o repositório filtra; as regras exigem o filtro).
   Pode: recursos, extra, descanso, histórico, carteira, inventário, journal (tudo) e **extra/perda** dos
-  atributos. Não pode: base dos atributos, nome, raça, classe, nível, dono, criar/apagar ficha.
+  atributos, e marcar **perícias** (aba Perfil). Não pode: base dos atributos, nome, raça, classe, classe
+  informal, Faces da Alma, nível, dono, criar/apagar ficha.
 - O app do jogador recalcula os máximos na hora (as fórmulas vão no app) e o **servidor refaz a conta**
   em `firestore.rules` (`maximosConferem`). ⚠️ Mudou uma fórmula em `src/rules/caldronis.ts`? Mude
   `maximosConferem` junto e rode `npm run test:nuvem` (`regrasJogador.nuvem.test.ts` monta os dados
@@ -180,8 +181,28 @@ Dúvida sobre fórmula do Caldronis: pergunte ao Mestre, não adivinhe.
   (nome da skill).
 - Coleção `skills` (com `fichaId`). Só o Mestre cria/edita/apaga; o dono da ficha só lê. Usar a skill
   grava a FICHA (regras de jogador já cobrem gastar STA/Mana).
-- Aba `#/ficha/<id>/skills`. "Criar Skar de exemplo" já vem com as skills da planilha.
+- Aba `#/ficha/<id>/skills` mostra Magias, Técnicas e Habilidades; os **Talentos** aparecem na aba Perfil.
+  As duas usam `PainelSkills` (`src/ui/PainelSkills.tsx`) com a lista de categorias de cada uma.
+  "Criar Skar de exemplo" já vem com as skills da planilha.
 - Backup inclui `skills` (opcional no arquivo, para backups antigos).
+
+## Aba Perfil (`#/ficha/<id>/perfil`)
+
+Plano e decisões em `docs/plano-perfil.md`. Seções, nesta ordem:
+
+- **Identidade**: Nome, Raça, Classe e `classeInformal` (texto livre). Só o Mestre edita; saíram do
+  "Editar ficha" da FichaTela (o `Cabecalho` continua mostrando).
+- **Perícias** (`src/dominio/pericias.ts`): 19 fixas, cada uma com o atributo; tela em ordem alfabética
+  pt-BR, caixa à esquerda; marcada mostra "Vantagem ou +5" (só lembrete, não mexe em rolagem). Ficha
+  guarda `pericias: IdPericia[]`. **Mestre e dono** marcam; `firestore.rules` (`periciasValidas`) só
+  aceita os 19 ids — mudou a lista? mude as regras junto.
+- **Talentos**: skills de categoria `talento` (mesma coleção `skills`).
+- **Faces da Alma** (`src/dominio/faces.ts`): Espírito (Luz, Sombra, Equilíbrio, Caos, Força + até 10
+  criados no jogo, ids `esp-…`, só daquela ficha), Virtudes (10), Desejos (10), complementares (Almas,
+  Ambição). Só valor atual, **inteiro** (pode ser negativo); sem extra/perda/histórico; fora de fórmulas.
+  Ficha guarda `faces: { valores, espiritoExtra }`. **Só o Mestre** muda (jogador é recusado nas regras).
+  A "Força" do Espírito não é o atributo FOR.
+- Campos novos da ficha são opcionais (ficha antiga = vazio); Dexie v6 e o backup preenchem.
 
 ## Recursos personalizados (ex.: Ímpeto)
 

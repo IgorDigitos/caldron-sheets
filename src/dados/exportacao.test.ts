@@ -5,6 +5,8 @@ import { aplicar, alterar, criarFicha } from '../dominio/ficha';
 import { criarItem, movimentarMoeda } from '../dominio/inventario';
 import { criarEntrada } from '../dominio/journal';
 import { criarSkill } from '../dominio/skills';
+import { marcarPericia } from '../dominio/pericias';
+import { adicionarEspirito, definirFace } from '../dominio/faces';
 import { SKAR } from '../rules/fixtures/skar';
 import type { Imagem } from '../midia/imagem';
 
@@ -80,6 +82,29 @@ describe('exportar e importar', () => {
     expect(await outro.listarSkills(ficha.id)).toEqual([]);
   });
 
+  it('Perfil vai e volta; backup sem os campos do Perfil é completado', async () => {
+    const { repo, ficha } = await skarCompleto();
+    let comPerfil = marcarPericia({ ...ficha, classeInformal: 'Punho de Ferro' }, 'furtividade', true);
+    comPerfil = definirFace(adicionarEspirito(comPerfil, 'Vazio'), 'luz', 3);
+    await repo.salvar(comPerfil);
+    const arquivo = JSON.parse(JSON.stringify(await exportarFicha(repo, ficha.id))) as ArquivoExport;
+
+    const outro = new RepositorioMemoria();
+    await importarFicha(outro, lerArquivo(JSON.stringify(arquivo)));
+    const f = (await outro.obter(ficha.id))!;
+    expect(f.classeInformal).toBe('Punho de Ferro');
+    expect(f.pericias).toEqual(['furtividade']);
+    expect(f.faces).toEqual(comPerfil.faces);
+
+    delete (arquivo.ficha as Partial<typeof arquivo.ficha>).classeInformal;
+    delete (arquivo.ficha as Partial<typeof arquivo.ficha>).pericias;
+    delete (arquivo.ficha as Partial<typeof arquivo.ficha>).faces;
+    const terceiro = new RepositorioMemoria();
+    await importarFicha(terceiro, lerArquivo(JSON.stringify(arquivo)));
+    const g = (await terceiro.obter(ficha.id))!;
+    expect([g.classeInformal, g.pericias, g.faces]).toEqual(['', [], { valores: {}, espiritoExtra: [] }]);
+  });
+
   it('exportar ficha inexistente', async () => {
     await expect(exportarFicha(new RepositorioMemoria(), 'nada')).rejects.toThrow('Ficha não encontrada');
   });
@@ -125,6 +150,13 @@ describe('lerArquivo — validação', () => {
     ['skill de outra ficha', (a) => (a.skills![0]!.fichaId = 'outra'), 'skills nº 1'],
     ['journal sem texto', (a) => ((a.journal[0] as unknown as Record<string, unknown>).texto = 3), 'journal nº 1'],
     ['journal com imagem que não está no arquivo', (a) => (a.journal[0]!.imagens = ['sumiu']), 'journal nº 1'],
+    ['classe informal número', (a) => ((a.ficha as unknown as Record<string, unknown>).classeInformal = 3), 'Classe informal'],
+    ['perícia desconhecida', (a) => ((a.ficha as unknown as Record<string, unknown>).pericias = ['voar']), 'perícias'],
+    ['perícias que não é lista', (a) => ((a.ficha as unknown as Record<string, unknown>).pericias = 'furtividade'), 'perícias'],
+    ['face com valor texto', (a) => (a.ficha.faces = { valores: { luz: '2' as never }, espiritoExtra: [] }), 'Faces da Alma'],
+    ['face com valor decimal', (a) => (a.ficha.faces = { valores: { luz: 1.5 }, espiritoExtra: [] }), 'Faces da Alma'],
+    ['Espírito com id estranho', (a) => (a.ficha.faces = { valores: {}, espiritoExtra: [{ id: 'luz', nome: 'X' }] }), 'Faces da Alma'],
+    ['faces sem lista do Espírito', (a) => ((a.ficha as unknown as Record<string, unknown>).faces = { valores: {} }), 'Faces da Alma'],
     ['journal com imagens que não é lista', (a) => ((a.journal[0] as unknown as Record<string, unknown>).imagens = 'img2'), 'journal nº 1'],
   ])('%s', async (_n, estragar, msg) => {
     const a = await valido();

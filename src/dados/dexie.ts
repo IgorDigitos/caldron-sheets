@@ -1,6 +1,7 @@
 import Dexie, { liveQuery, type EntityTable } from 'dexie';
 import type { Ficha } from '../dominio/ficha';
 import { carteiraVazia, type Item } from '../dominio/inventario';
+import { facesVazias } from '../dominio/faces';
 import type { EntradaJournal } from '../dominio/journal';
 import type { DefRecurso } from '../dominio/recursos';
 import type { Skill } from '../dominio/skills';
@@ -65,6 +66,26 @@ class BancoCaldron extends Dexie {
       skills: 'id, fichaId',
       recursos: 'id',
     });
+    // v6: aba Perfil (classe informal, perícias, Faces da Alma).
+    this.version(6)
+      .stores({
+        fichas: 'id, nome, atualizadoEm',
+        itens: 'id, fichaId',
+        imagens: 'id, fichaId',
+        journal: 'id, fichaId',
+        skills: 'id, fichaId',
+        recursos: 'id',
+      })
+      .upgrade((tx) =>
+        tx
+          .table('fichas')
+          .toCollection()
+          .modify((f: Partial<Ficha>) => {
+            f.classeInformal ??= '';
+            f.pericias ??= [];
+            f.faces ??= facesVazias();
+          }),
+      );
   }
 }
 

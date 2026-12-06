@@ -3,10 +3,11 @@ import { atualizarParaRegrasAtuais, type Ficha } from '../dominio/ficha';
 import type { DefRecurso } from '../dominio/recursos';
 import type { RepositorioFichas } from '../dados/repositorio';
 
-export type Aba = 'ficha' | 'inventario' | 'skills' | 'journal' | 'mesa';
+export type Aba = 'ficha' | 'perfil' | 'inventario' | 'skills' | 'journal' | 'mesa';
 
 const ABAS: { id: Aba; nome: string; sufixo: string }[] = [
   { id: 'ficha', nome: 'Ficha', sufixo: '' },
+  { id: 'perfil', nome: 'Perfil', sufixo: '/perfil' },
   { id: 'inventario', nome: 'Inventário', sufixo: '/inventario' },
   { id: 'skills', nome: 'Skills', sufixo: '/skills' },
   { id: 'journal', nome: 'Journal', sufixo: '/journal' },

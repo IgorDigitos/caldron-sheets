@@ -1,6 +1,8 @@
 // Exporta e importa um personagem inteiro (ficha, itens, fotos e journal) em JSON — backup manual.
 
+import { facesVazias, MAX_ESPIRITO_EXTRA, MAX_NOME_FACE } from '../dominio/faces';
 import { carteiraVazia } from '../dominio/inventario';
+import { ehPericia } from '../dominio/pericias';
 import type { DefRecurso } from '../dominio/recursos';
 import type { PacoteFicha, RepositorioFichas } from './repositorio';
 
@@ -60,6 +62,15 @@ function validarLista(v: unknown, nome: string, fichaId: string, checar: (o: Rec
   });
 }
 
+function facesValidas(v: unknown): boolean {
+  if (!ehObjeto(v) || !ehObjeto(v.valores) || !Array.isArray(v.espiritoExtra)) return false;
+  if (v.espiritoExtra.length > MAX_ESPIRITO_EXTRA) return false;
+  const extrasOk = v.espiritoExtra.every(
+    (e) => ehObjeto(e) && ehTexto(e.id) && /^esp-/.test(e.id) && ehTexto(e.nome) && e.nome.length <= MAX_NOME_FACE,
+  );
+  return extrasOk && Object.values(v.valores).every((n) => ehNumero(n) && Number.isInteger(n));
+}
+
 /**
  * Lê o texto do arquivo e confere a estrutura antes de tocar no banco.
  * Nada do arquivo é executado: é JSON puro, e cada campo é conferido.
@@ -85,6 +96,12 @@ export function lerArquivo(texto: string): ArquivoExport {
     exigir(ehNumero((f.atuais as Record<string, unknown>)[r]), `Ficha sem ${r} atual`);
   }
   exigir(Array.isArray(f.historico), 'Ficha sem histórico');
+  exigir(f.classeInformal === undefined || ehTexto(f.classeInformal), 'Classe informal inválida');
+  exigir(
+    f.pericias === undefined || (Array.isArray(f.pericias) && f.pericias.every((p) => ehTexto(p) && ehPericia(p))),
+    'Lista de perícias inválida',
+  );
+  exigir(f.faces === undefined || facesValidas(f.faces), 'Faces da Alma inválidas');
 
   validarLista(dados.itens, 'itens', f.id, (o) => ehTexto(o.nome) && ehNumero(o.qtd) && ehNumero(o.peso));
   validarLista(dados.imagens, 'imagens', f.id, (o) => ehTexto(o.dataUrl) && /^data:image\/(webp|jpeg|png);base64,/.test(o.dataUrl));
@@ -121,6 +138,9 @@ function completar(a: ArquivoExport): PacoteFicha {
   const ficha = { ...a.ficha };
   ficha.alteracoes ??= [];
   ficha.carteira ??= carteiraVazia();
+  ficha.classeInformal ??= '';
+  ficha.pericias ??= [];
+  ficha.faces ??= facesVazias();
   return { ficha, itens: a.itens, imagens: a.imagens, journal: a.journal, skills: a.skills ?? [] };
 }
 

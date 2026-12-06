@@ -12,6 +12,7 @@ import { JournalTela } from './ui/JournalTela';
 import { ContextoSessao, SESSAO_PADRAO, type InfoSessao } from './ui/papel';
 import { ListaFichas } from './ui/ListaFichas';
 import { MesaTela } from './ui/MesaTela';
+import { PerfilTela } from './ui/PerfilTela';
 import { RecursosTela } from './ui/RecursosTela';
 import { SkillsTela } from './ui/SkillsTela';
 
@@ -54,7 +55,7 @@ export function rotaParaTela(
   if (rota === '/board') return { tela: 'board' };
   if (rota === '/recursos') return { tela: 'recursos' };
   if (rota === '/mesa') return { tela: 'mesa-geral' };
-  const m = /^\/ficha\/([\w-]+)(?:\/(inventario|skills|journal|mesa))?$/.exec(rota);
+  const m = /^\/ficha\/([\w-]+)(?:\/(perfil|inventario|skills|journal|mesa))?$/.exec(rota);
   if (!m) return { tela: 'lista' };
   return { tela: (m[2] as Aba | undefined) ?? 'ficha', id: m[1]! };
 }
@@ -119,6 +120,7 @@ export function App({ repo, mesa, sync, onLimparErroSync, usuario, onSair, aviso
       )}
       {r.tela === 'lista' && <ListaFichas repo={repo} navegar={navegar} aviso={avisoLista} />}
       {r.tela === 'ficha' && <FichaTela key={r.id} repo={repo} id={r.id} mesa={mesa} />}
+      {r.tela === 'perfil' && <PerfilTela key={r.id} repo={repo} id={r.id} />}
       {r.tela === 'inventario' && <InventarioTela key={r.id} repo={repo} id={r.id} />}
       {r.tela === 'skills' && <SkillsTela key={r.id} repo={repo} id={r.id} />}
       {r.tela === 'journal' && <JournalTela key={r.id} repo={repo} id={r.id} />}

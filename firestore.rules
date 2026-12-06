@@ -3,8 +3,9 @@ rules_version = '2';
 // Papéis (etapa 5):
 // - Mestre: lê e escreve tudo.
 // - Jogador: só as fichas em que é o dono (`donoUid`). Pode mexer em recursos, extra, histórico,
-//   carteira, inventário, journal e no extra/perda dos atributos. NÃO pode mudar base dos atributos,
-//   nome, raça, classe, nível, dono, nem criar/apagar fichas.
+//   carteira, inventário, journal, perícias (aba Perfil) e no extra/perda dos atributos. NÃO pode mudar
+//   base dos atributos, nome, raça, classe, classe informal, Faces da Alma, nível, dono, nem
+//   criar/apagar fichas.
 //
 // Os máximos (Vida, STA, Mana, Corpo…) são calculados no aparelho de quem edita. Quando é o
 // jogador, o servidor REFAZ a conta das fórmulas do Caldronis abaixo e recusa máximo inventado.
@@ -108,6 +109,15 @@ service cloud.firestore {
         && personalizadoOk(atuais, maximos, ids, 4) && personalizadoOk(atuais, maximos, ids, 5);
     }
 
+    // Perícias marcadas (aba Perfil): só ids da lista fixa de src/dominio/pericias.ts.
+    function periciasValidas(d) {
+      return !('pericias' in d)
+        || (d.pericias is list && d.pericias.size() <= 19
+          && d.pericias.hasOnly(['atletismo', 'acrobacia', 'furtividade', 'prestidigitacao', 'fortitude',
+            'adestrar-animais', 'intuicao', 'medicina', 'percepcao', 'sobrevivencia', 'arcanismo', 'historia',
+            'investigacao', 'natureza', 'religiao', 'atuacao', 'enganacao', 'intimidacao', 'persuasao']));
+    }
+
     function baseIgual(a) {
       return request.resource.data.atributos[a].base == resource.data.atributos[a].base;
     }
@@ -116,13 +126,14 @@ service cloud.firestore {
     function edicaoDeJogador() {
       let d = request.resource.data;
       return d.diff(resource.data).affectedKeys()
-          .hasOnly(['atuais', 'extras', 'personalizados', 'historico', 'alteracoes', 'carteira', 'atributos', 'maximos', 'atualizadoEm'])
+          .hasOnly(['atuais', 'extras', 'personalizados', 'historico', 'alteracoes', 'carteira', 'pericias', 'atributos', 'maximos', 'atualizadoEm'])
         && d.atributos.keys().hasOnly(['FOR', 'DES', 'CON', 'INT', 'SAB', 'CAR'])
         && baseIgual('FOR') && baseIgual('DES') && baseIgual('CON')
         && baseIgual('INT') && baseIgual('SAB') && baseIgual('CAR')
         && maximosConferem(d, resource.data)
         && atuaisValidos(d)
-        && personalizadosValidos(d);
+        && personalizadosValidos(d)
+        && periciasValidas(d);
     }
 
     // ---------- Coleções ----------
