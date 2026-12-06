@@ -22,13 +22,17 @@ import { AbasFicha, Cabecalho, Entrada, NaoEncontrada, useFicha } from './comum'
 import { PainelSkills } from './PainelSkills';
 import { useSessao } from './papel';
 
-type CampoIdentidade = 'nome' | 'raca' | 'classe' | 'classeInformal';
+type CampoIdentidade = 'nome' | 'raca' | 'classe' | 'classeInformal' | 'idioma' | 'altura' | 'alinhamento' | 'idade';
 
 const IDENTIDADE: { campo: CampoIdentidade; rotulo: string }[] = [
   { campo: 'nome', rotulo: 'Nome' },
   { campo: 'raca', rotulo: 'Raça' },
   { campo: 'classe', rotulo: 'Classe' },
   { campo: 'classeInformal', rotulo: 'Classe informal' },
+  { campo: 'idioma', rotulo: 'Idioma' },
+  { campo: 'altura', rotulo: 'Altura' },
+  { campo: 'alinhamento', rotulo: 'Alinhamento' },
+  { campo: 'idade', rotulo: 'Idade' },
 ];
 
 export function PerfilTela({ repo, id }: { repo: RepositorioFichas; id: string }) {

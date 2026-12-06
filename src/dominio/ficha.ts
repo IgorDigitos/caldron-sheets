@@ -92,6 +92,11 @@ export interface Ficha extends FichaRegras {
   classe: string;
   /** Classe informal (título, apelido de classe). Texto livre; ausente em fichas antigas = ''. */
   classeInformal?: string;
+  /** Identidade extra (aba Perfil), texto livre. Ausente em fichas antigas = ''. */
+  idioma?: string;
+  altura?: string;
+  alinhamento?: string;
+  idade?: string;
   /** Perícias que o personagem tem (aba Perfil). Ausente em fichas antigas = nenhuma. */
   pericias?: IdPericia[];
   /** Faces da Alma (aba Perfil). Ausente em fichas antigas = tudo 0, Espírito padrão. */

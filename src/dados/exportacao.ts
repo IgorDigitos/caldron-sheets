@@ -97,6 +97,9 @@ export function lerArquivo(texto: string): ArquivoExport {
   }
   exigir(Array.isArray(f.historico), 'Ficha sem histórico');
   exigir(f.classeInformal === undefined || ehTexto(f.classeInformal), 'Classe informal inválida');
+  for (const c of ['idioma', 'altura', 'alinhamento', 'idade'] as const) {
+    exigir(f[c] === undefined || ehTexto(f[c]), `Campo ${c} inválido`);
+  }
   exigir(
     f.pericias === undefined || (Array.isArray(f.pericias) && f.pericias.every((p) => ehTexto(p) && ehPericia(p))),
     'Lista de perícias inválida',
