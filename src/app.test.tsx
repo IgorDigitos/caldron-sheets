@@ -45,6 +45,7 @@ describe('App', () => {
   it.each([
     ['/', { tela: 'lista' }],
     ['/ficha/abc-1', { tela: 'ficha', id: 'abc-1' }],
+    ['/ficha/abc-1/perfil', { tela: 'perfil', id: 'abc-1' }],
     ['/ficha/abc-1/inventario', { tela: 'inventario', id: 'abc-1' }],
     ['/ficha/abc-1/journal', { tela: 'journal', id: 'abc-1' }],
     ['/ficha/abc-1/mesa', { tela: 'mesa', id: 'abc-1' }],

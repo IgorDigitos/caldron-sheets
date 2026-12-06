@@ -1,7 +1,7 @@
 # Plano — Aba "Perfil"
 
-> Status: **planejamento** (nada implementado). Este documento vai receber mais adições antes de
-> começar o código.
+> Status: **implementado** (branch `claude/profile-tab-skills-planning-ehozhr`). Perguntas que ainda
+> estavam abertas foram resolvidas com a proposta do plano — ver §10.
 
 ## 1. Objetivo
 
@@ -256,18 +256,19 @@ publica regras.
 5. Dexie v6 + exportação + regras do Firestore + testes de nuvem.
 6. E2E, AGENTS.md, `npm run check` verde.
 
-## 10. Perguntas em aberto (para o Mestre)
+## 10. Perguntas que estavam em aberto — como ficou na implementação
 
-1. **Quem marca as perícias?** Só o Mestre, ou o jogador dono da ficha também?
-2. **"Vantagem ou +5" é só um lembrete na tela** ou deve mudar as rolagens da Mesa? (Integrar com a
-   Mesa exige mudar o bot — fica para uma etapa própria.)
-3. Posição da aba Perfil: logo depois de **Ficha** ou no fim?
-4. Perícias: lista fixa ou o Mestre pode criar novas? Só tem/não tem, ou existe "especialista"?
-5. **Faces da Alma**: valores começam em 0? Podem ser negativos? Têm máximo? Aceitam decimal?
-6. Limite de atributos de Espírito criados por ficha (proposta: 10).
-7. A **Classe informal** aparece no cabeçalho, na lista de fichas ou no Board?
-8. O Skar tem perícias, classe informal e Faces na planilha para virem no exemplo?
-9. Mostrar Perícias ou Faces no **Board do Mestre**? (proposta: não, por enquanto)
+Foi usada a proposta do plano; dá para mudar depois se o Mestre decidir diferente.
+
+1. **Quem marca as perícias:** Mestre **e** o jogador dono da ficha.
+2. **"Vantagem ou +5":** só um lembrete na tela (não mexe nas rolagens da Mesa).
+3. **Posição da aba:** logo depois de **Ficha**.
+4. Perícias: lista fixa, só tem/não tem.
+5. **Faces da Alma:** começam em 0, número **inteiro**, pode ser negativo, sem máximo.
+6. Até **10** atributos de Espírito criados por ficha.
+7. Classe informal aparece só no Perfil (não no cabeçalho, lista ou Board).
+8. Skar de exemplo: sem perícias/Faces marcadas (não estão na planilha).
+9. Board do Mestre: sem Perícias nem Faces, por enquanto.
 
 ## 11. Adições futuras na aba Perfil
 

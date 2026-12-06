@@ -62,6 +62,14 @@ test('Mestre cria o jogador e entrega a ficha; jogador joga e o servidor aceita'
   await esperarSincronizado(jog);
   await expect(jog.getByRole('alert')).toHaveCount(0);
 
+  // Perfil: o jogador marca perícia (servidor aceita), mas só lê identidade e Faces da Alma.
+  await jog.getByRole('tab', { name: 'Perfil' }).click();
+  await jog.getByRole('checkbox', { name: 'Furtividade (DES)' }).check();
+  await expect(jog.getByText('Vantagem ou +5')).toBeVisible();
+  await expect(jog.getByRole('region', { name: 'Faces da Alma' }).getByRole('spinbutton')).toHaveCount(0);
+  await esperarSincronizado(jog);
+  await expect(jog.getByRole('alert')).toHaveCount(0);
+
   // O jogador vai para o inventário e o journal da própria ficha.
   await jog.getByRole('tab', { name: 'Journal' }).click();
   await jog.getByRole('button', { name: 'Nova entrada' }).click();
@@ -77,6 +85,8 @@ test('Mestre cria o jogador e entrega a ficha; jogador joga e o servidor aceita'
   await expect(page.getByRole('region', { name: 'Histórico', exact: true })).toContainText('−2 gasto (Guarda de Impacto)');
   await page.getByRole('tab', { name: 'Journal' }).click();
   await expect(page.getByRole('heading', { name: 'Diário do Skar' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Perfil' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Furtividade (DES)' })).toBeChecked();
   await ctx.close();
 });
 

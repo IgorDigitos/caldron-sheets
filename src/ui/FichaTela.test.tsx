@@ -141,16 +141,13 @@ describe('FichaTela', () => {
     expect(screen.getByTestId('derivado-CORPO').textContent).toBe('5');
   });
 
-  it('mudar nome, raça e classe', async () => {
-    const { repo, ficha } = await montar();
-    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Skar' } });
-    fireEvent.change(screen.getByLabelText('Classe'), { target: { value: 'Monge' } });
-    expect(screen.getByRole('heading', { name: 'Skar' })).toBeTruthy();
-    await waitFor(async () => expect((await repo.obter(ficha.id))!.classe).toBe('Monge'));
-    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: '  ' } });
-    expect(screen.getByRole('heading', { name: 'Sem nome' })).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Raça'), { target: { value: 'Anão' } });
-    expect(screen.getByText('Anão · Monge · Nível 2')).toBeTruthy();
+  it('nome, raça e classe não ficam mais no "Editar ficha" (estão no Perfil)', async () => {
+    await montar();
+    expect(screen.getByText('Nome, raça e classe ficam na aba Perfil.')).toBeTruthy();
+    expect(screen.queryByLabelText('Nome')).toBeNull();
+    expect(screen.queryByLabelText('Raça')).toBeNull();
+    expect(screen.queryByLabelText('Classe')).toBeNull();
+    expect(screen.getByLabelText('Nível')).toBeTruthy();
   });
 
   it('alterações de atributo aparecem no histórico próprio, com o efeito', async () => {
@@ -237,9 +234,11 @@ describe('FichaTela', () => {
     expect(await screen.findByText('Não foi possível exportar: falhou')).toBeTruthy();
   });
 
-  it('abas levam a inventário e journal', async () => {
+  it('abas levam a perfil, inventário e journal', async () => {
     const { ficha } = await montar();
     expect(screen.getByRole('tab', { name: 'Ficha' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Perfil' }).getAttribute('href')).toBe(`#/ficha/${ficha.id}/perfil`);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Ficha', 'Perfil', 'Inventário', 'Skills', 'Journal', 'Mesa']);
     expect(screen.getByRole('tab', { name: 'Inventário' }).getAttribute('href')).toBe(`#/ficha/${ficha.id}/inventario`);
     expect(screen.getByRole('tab', { name: 'Journal' }).getAttribute('href')).toBe(`#/ficha/${ficha.id}/journal`);
   });

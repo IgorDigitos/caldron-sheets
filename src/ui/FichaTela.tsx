@@ -143,10 +143,6 @@ export function FichaTela({ repo, id, mesa }: Props) {
     void salvar(nova);
   };
 
-  const mudarTexto = (campo: 'nome' | 'raca' | 'classe', valor: string) => {
-    void salvar({ ...ficha, [campo]: campo === 'nome' ? valor.trim() || 'Sem nome' : valor, atualizadoEm: Date.now() });
-  };
-
   return (
     <main class="pagina ficha">
       <AbasFicha fichaId={id} aba="ficha" />
@@ -335,11 +331,9 @@ export function FichaTela({ repo, id, mesa }: Props) {
       {ehMestre && (
         <details class="editar">
           <summary>Editar ficha</summary>
+          <p class="vazio">Nome, raça e classe ficam na aba Perfil.</p>
 
           <div class="campos-texto">
-            <CampoTexto rotulo="Nome" valor={ficha.nome} onMudar={(v) => mudarTexto('nome', v)} />
-            <CampoTexto rotulo="Raça" valor={ficha.raca} onMudar={(v) => mudarTexto('raca', v)} />
-            <CampoTexto rotulo="Classe" valor={ficha.classe} onMudar={(v) => mudarTexto('classe', v)} />
             <CampoNumero rotulo="Nível" valor={ficha.nivel} min={1} onMudar={(v) => mudar({ tipo: 'nivel' }, v)} />
             <label class="campo campo-dono">
               <span>Jogador</span>
@@ -373,15 +367,6 @@ export function FichaTela({ repo, id, mesa }: Props) {
         </button>
       </section>
     </main>
-  );
-}
-
-function CampoTexto({ rotulo, valor, onMudar }: { rotulo: string; valor: string; onMudar: (v: string) => void }) {
-  return (
-    <label class="campo">
-      <span>{rotulo}</span>
-      <Entrada type="text" valor={valor} onConfirmar={onMudar} />
-    </label>
   );
 }
 

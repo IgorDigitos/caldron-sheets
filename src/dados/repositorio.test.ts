@@ -64,6 +64,33 @@ describe('Dexie migra fichas antigas', () => {
     expect(lida!.alteracoes).toEqual(antiga.alteracoes);
     expect(await repo.listarItens(antiga.id!)).toEqual([]);
   });
+
+  it('ficha da versão 5 ganha classe informal, perícias e Faces da Alma vazias', async () => {
+    const nome = `teste-${crypto.randomUUID()}`;
+    const v5 = new Dexie(nome);
+    v5.version(5).stores({
+      fichas: 'id, nome, atualizadoEm',
+      itens: 'id, fichaId',
+      imagens: 'id, fichaId',
+      journal: 'id, fichaId',
+      skills: 'id, fichaId',
+      recursos: 'id',
+    });
+    const antiga: Partial<Ficha> = criarFicha({ nome: 'Skar', ...SKAR });
+    delete antiga.classeInformal;
+    delete antiga.pericias;
+    delete antiga.faces;
+    await v5.table('fichas').put(antiga);
+    v5.close();
+
+    const repo = new RepositorioDexie(nome);
+    abertos.push(repo);
+    const lida = await repo.obter(antiga.id!);
+    expect(lida!.classeInformal).toBe('');
+    expect(lida!.pericias).toEqual([]);
+    expect(lida!.faces).toEqual({ valores: {}, espiritoExtra: [] });
+    expect(lida!.nome).toBe('Skar');
+  });
 });
 
 describe('Dexie persiste entre conexões', () => {

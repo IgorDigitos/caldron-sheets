@@ -1569,3 +1569,144 @@ button.aba.ativa {
   font-size: 0.75rem;
   white-space: nowrap;
 }
+
+/* ---------- Aba Perfil: identidade, perícias, Faces da Alma ---------- */
+
+.perfil section,
+.perfil > fieldset {
+  margin-top: 20px;
+}
+
+.identidade-leitura {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 16px;
+  margin: 8px 0 0;
+}
+
+.identidade-leitura dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.identidade-leitura dd {
+  margin: 0;
+}
+
+.pericias,
+.grupo-faces {
+  padding: 8px 12px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.pericias legend,
+.grupo-faces legend {
+  padding: 0 4px;
+  font-weight: 700;
+}
+
+.pericias ul,
+.grupo-faces ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pericia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  border-bottom: 1px solid var(--border);
+}
+
+.pericia:last-child {
+  border-bottom: 0;
+}
+
+.pericia label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-height: 40px;
+  cursor: pointer;
+}
+
+.pericia input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+.pericia-atributo {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.selo-pericia {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.grade-faces {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 720px) {
+  .grade-faces {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    align-items: start;
+  }
+}
+
+.face {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 36px;
+}
+
+.face-campo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 1;
+  color: var(--fg);
+}
+
+.face-campo input {
+  width: 64px;
+  text-align: center;
+}
+
+.face-valor {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.face-acoes {
+  display: flex;
+  gap: 2px;
+}
+
+.novo-espirito {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.novo-espirito .campo {
+  flex: 1;
+}
