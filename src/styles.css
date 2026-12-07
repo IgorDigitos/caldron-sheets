@@ -1744,3 +1744,16 @@ button.aba.ativa {
 .novo-espirito .campo {
   flex: 1;
 }
+
+.rodape-versao {
+  padding: 16px;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.rodape-versao button {
+  width: auto;
+  font-size: 0.875rem;
+  color: var(--accent);
+}
