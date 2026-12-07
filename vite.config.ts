@@ -3,9 +3,19 @@ import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// Id deste build: vai no app (import.meta.env.VITE_VERSAO) e em /versao.json, que o rodapé compara.
+const versao = Date.now().toString(36);
+process.env.VITE_VERSAO = versao;
+
 export default defineConfig({
   plugins: [
     preact(),
+    {
+      name: 'versao',
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'versao.json', source: JSON.stringify({ versao }) });
+      },
+    },
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],

@@ -159,6 +159,9 @@ Dúvida sobre fórmula do Caldronis: pergunte ao Mestre, não adivinhe.
 - O app pede armazenamento persistente ao abrir (`src/plataforma/armazenamento.ts`).
 - App instalado fica dias aberto: ao **voltar** para ele (no máximo 1x por minuto) o app procura versão nova do
   service worker (`src/plataforma/atualizacao.ts`); achou, recarrega na versão nova (`autoUpdate`).
+- **Rodapé de versão** (`src/ui/RodapeVersao.tsx`): o build gera um id (`VITE_VERSAO`, em `vite.config.ts`) e
+  `/versao.json` (sem cache, fora do precache). O app confere ao abrir e a cada 5 min; diferente = botão
+  "Versão desatualizada: recarregue a página", que tira service worker e caches e recarrega.
 - O login é guardado por endereço: `caldron-sheets.firebaseapp.com` redireciona para o `web.app`
   (`src/plataforma/endereco.ts`). Links de prévia não redirecionam e têm login próprio.
 
