@@ -25,7 +25,7 @@ test('arquiva offline, mantém a ficha ao reabrir e sincroniza a restauração',
   await context.setOffline(false);
   await esperarSincronizado(page);
   await page.getByRole('link', { name: /^Skar Lionet/ }).click();
-  await expect(page.getByText('Ficha arquivada')).toBeVisible();
+  await expect(page.getByText('Ficha arquivada', { exact: true })).toBeVisible();
   await expect(page.getByTestId('valor-VIDA')).toContainText('45');
   await page.getByRole('link', { name: '← Fichas' }).click();
   await page.getByRole('link', { name: 'Board do Mestre' }).click();
