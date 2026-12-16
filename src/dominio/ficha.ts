@@ -121,8 +121,14 @@ export interface Ficha extends FichaRegras {
   carteira: Carteira;
   /** Uid do jogador dono da ficha (o Mestre escolhe). Sem dono = só o Mestre vê. */
   donoUid?: string;
+  /** Data do arquivamento em ms. Ausente (ficha antiga) ou null = ativa. */
+  arquivadaEm?: number | null;
   criadoEm: number;
   atualizadoEm: number;
+}
+
+export function fichaArquivada(ficha: { arquivadaEm?: number | null }): boolean {
+  return typeof ficha.arquivadaEm === 'number' && ficha.arquivadaEm > 0;
 }
 
 export type ResultadoFicha = { ok: true; ficha: Ficha } | { ok: false; erros: ErroCampo[] };

@@ -15,6 +15,7 @@ export interface ResumoFicha {
   classe: string;
   atualizadoEm: number;
   donoUid?: string;
+  arquivadaEm?: number | null;
 }
 
 /** Tudo de um personagem, como vai no arquivo de exportação. */
@@ -27,9 +28,13 @@ export interface PacoteFicha {
 }
 
 export interface RepositorioFichas {
+  /** Inclui arquivadas. Cada tela aplica seu próprio filtro; migração e catálogo precisam de todas. */
   listar(): Promise<ResumoFicha[]>;
   obter(id: string): Promise<Ficha | undefined>;
+  /** Edita os dados sem mudar o estado de arquivamento. */
   salvar(ficha: Ficha): Promise<void>;
+  /** Altera apenas o arquivo; null restaura. Na nuvem, só o Mestre pode gravar. */
+  definirArquivamento(id: string, em: number | null): Promise<void>;
   /** Exclui a ficha e tudo dela (itens, imagens, journal, skills). */
   excluir(id: string): Promise<void>;
   /**
@@ -75,5 +80,14 @@ export function resumir(f: Ficha): ResumoFicha {
     classe: f.classe,
     atualizadoEm: f.atualizadoEm,
     ...(f.donoUid ? { donoUid: f.donoUid } : {}),
+    ...(f.arquivadaEm != null ? { arquivadaEm: f.arquivadaEm } : {}),
   };
+}
+
+/** Sem mutar a ficha nem copiar uma marcação antiga de arquivamento. */
+export function preservarArquivamento(ficha: Ficha, existente?: Ficha): Ficha {
+  const nova = { ...ficha };
+  delete nova.arquivadaEm;
+  if (existente?.arquivadaEm !== undefined) nova.arquivadaEm = existente.arquivadaEm;
+  return nova;
 }

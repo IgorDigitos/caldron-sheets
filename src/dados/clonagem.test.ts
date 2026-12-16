@@ -60,6 +60,13 @@ describe('clonarPacote', () => {
     expect(copia.journal[0]!.imagens).toEqual([ids[1]]);
   });
 
+  it('duplica uma ficha arquivada como ativa', () => {
+    const orig = pacoteExemplo();
+    orig.ficha.arquivadaEm = 2000;
+    expect(clonarPacote(orig, 5000).ficha.arquivadaEm).toBeUndefined();
+    expect(orig.ficha.arquivadaEm).toBe(2000);
+  });
+
   it('não altera o original (cópia profunda)', () => {
     const orig = pacoteExemplo();
     const antes = JSON.parse(JSON.stringify(orig));

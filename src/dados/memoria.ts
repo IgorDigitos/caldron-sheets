@@ -4,7 +4,7 @@ import type { EntradaJournal } from '../dominio/journal';
 import type { DefRecurso } from '../dominio/recursos';
 import type { Skill } from '../dominio/skills';
 import type { Imagem } from '../midia/imagem';
-import { resumir, type PacoteFicha, type RepositorioFichas, type ResumoFicha } from './repositorio';
+import { preservarArquivamento, resumir, type PacoteFicha, type RepositorioFichas, type ResumoFicha } from './repositorio';
 
 const copia = <T>(v: T): T => structuredClone(v);
 const deFicha = <T extends { fichaId: string }>(m: Map<string, T>, fichaId: string) =>
@@ -30,7 +30,14 @@ export class RepositorioMemoria implements RepositorioFichas {
   }
 
   async salvar(ficha: Ficha): Promise<void> {
-    this.fichas.set(ficha.id, copia(ficha));
+    this.fichas.set(ficha.id, copia(preservarArquivamento(ficha, this.fichas.get(ficha.id))));
+    this.avisarFichas();
+  }
+
+  async definirArquivamento(id: string, em: number | null): Promise<void> {
+    const ficha = this.fichas.get(id);
+    if (!ficha) throw new Error('Ficha não encontrada');
+    this.fichas.set(id, { ...ficha, arquivadaEm: em });
     this.avisarFichas();
   }
 
@@ -133,10 +140,11 @@ export class RepositorioMemoria implements RepositorioFichas {
 
   async gravarPacote(p: PacoteFicha): Promise<void> {
     await this.excluir(p.ficha.id);
-    await this.salvar(p.ficha);
+    this.fichas.set(p.ficha.id, copia(p.ficha));
     p.itens.forEach((i) => this.itens.set(i.id, copia(i)));
     p.imagens.forEach((i) => this.imagens.set(i.id, copia(i)));
     p.journal.forEach((e) => this.journal.set(e.id, copia(e)));
     p.skills.forEach((s) => this.skills.set(s.id, copia(s)));
+    this.avisarFichas();
   }
 }

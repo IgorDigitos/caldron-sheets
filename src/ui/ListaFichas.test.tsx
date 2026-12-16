@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { ListaFichas } from './ListaFichas';
+import { ContextoSessao } from './papel';
 import { RepositorioMemoria } from '../dados/memoria';
 import { criarFicha } from '../dominio/ficha';
 import { exportarFicha } from '../dados/exportacao';
+import type { RepositorioFichas } from '../dados/repositorio';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -40,7 +42,10 @@ describe('ListaFichas', () => {
 
   it('se listar falhar, o erro aparece na tela', async () => {
     const repo = new RepositorioMemoria();
-    vi.spyOn(repo, 'listar').mockRejectedValue(new Error('sem acesso ao armazenamento'));
+    vi.spyOn(repo as RepositorioFichas, 'observarFichas').mockImplementation((_, erro) => {
+      erro?.(new Error('sem acesso ao armazenamento'));
+      return () => {};
+    });
     render(<ListaFichas repo={repo} navegar={() => {}} />);
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Não foi possível carregar as fichas: sem acesso ao armazenamento',
@@ -99,6 +104,42 @@ describe('ListaFichas', () => {
     const copia = (await repo.listar()).find((f) => f.nome === 'Skar (cópia)');
     expect(copia).toBeTruthy();
     expect(navegar).toHaveBeenCalledWith(`/ficha/${copia!.id}`);
+  });
+
+  it('arquiva sem excluir e restaura para a lista Ativas', async () => {
+    const repo = new RepositorioMemoria();
+    const f = criarFicha({ nome: 'Skar' });
+    await repo.salvar(f);
+    const excluir = vi.spyOn(repo, 'excluir');
+    render(<ListaFichas repo={repo} navegar={() => {}} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Arquivar Skar' }));
+    expect(await screen.findByText('Nenhuma ficha ativa.')).toBeTruthy();
+    expect(excluir).not.toHaveBeenCalled();
+    expect(await repo.obter(f.id)).toMatchObject({ id: f.id, arquivadaEm: expect.any(Number) });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Arquivadas (1)' }));
+    expect(screen.getByRole('link', { name: /^Skar/ }).getAttribute('href')).toBe(`#/ficha/${f.id}`);
+    expect(screen.queryByRole('button', { name: 'Excluir Skar' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Restaurar Skar' }));
+    expect(await screen.findByText('Nenhuma ficha arquivada.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Ativas' }));
+    expect(await screen.findByRole('link', { name: /^Skar/ })).toBeTruthy();
+    expect((await repo.obter(f.id))!.arquivadaEm).toBeNull();
+  });
+
+  it('jogador vê a própria ficha arquivada, sem controles de arquivo', async () => {
+    const repo = new RepositorioMemoria();
+    const f = { ...criarFicha({ nome: 'Skar' }), donoUid: 'j' };
+    await repo.salvar(f);
+    await repo.definirArquivamento(f.id, 2000);
+    render(<ContextoSessao.Provider value={{ papel: 'jogador', uid: 'j', jogadores: [] }}>
+      <ListaFichas repo={repo} navegar={() => {}} />
+    </ContextoSessao.Provider>);
+    expect(screen.queryByRole('link', { name: /^Skar/ })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Arquivadas (1)' }));
+    expect(screen.getByRole('link', { name: /^Skar/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /arquivar|restaurar/i })).toBeNull();
   });
 
   it('excluir pede confirmação', async () => {

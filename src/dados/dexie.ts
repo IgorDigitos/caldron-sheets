@@ -6,7 +6,7 @@ import type { EntradaJournal } from '../dominio/journal';
 import type { DefRecurso } from '../dominio/recursos';
 import type { Skill } from '../dominio/skills';
 import type { Imagem } from '../midia/imagem';
-import { resumir, type PacoteFicha, type RepositorioFichas, type ResumoFicha } from './repositorio';
+import { preservarArquivamento, resumir, type PacoteFicha, type RepositorioFichas, type ResumoFicha } from './repositorio';
 
 class BancoCaldron extends Dexie {
   fichas!: EntityTable<Ficha, 'id'>;
@@ -86,6 +86,14 @@ class BancoCaldron extends Dexie {
             f.faces ??= facesVazias();
           }),
       );
+    // v7: ficha antiga é ativa; o status não precisa de índice.
+    this.version(7)
+      .stores({ fichas: 'id, nome, atualizadoEm' })
+      .upgrade((tx) =>
+        tx.table('fichas').toCollection().modify((f: Partial<Ficha>) => {
+          f.arquivadaEm ??= null;
+        }),
+      );
   }
 }
 
@@ -106,7 +114,14 @@ export class RepositorioDexie implements RepositorioFichas {
   }
 
   async salvar(ficha: Ficha): Promise<void> {
-    await this.db.fichas.put(ficha);
+    const { fichas } = this.db;
+    await this.db.transaction('rw', fichas, async () => {
+      await fichas.put(preservarArquivamento(ficha, await fichas.get(ficha.id)));
+    });
+  }
+
+  async definirArquivamento(id: string, em: number | null): Promise<void> {
+    if (!(await this.db.fichas.update(id, { arquivadaEm: em }))) throw new Error('Ficha não encontrada');
   }
 
   observarFichas(ouvinte: (fichas: Ficha[]) => void, erro?: (e: unknown) => void): () => void {

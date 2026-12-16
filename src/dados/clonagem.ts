@@ -16,6 +16,7 @@ export function clonarPacote(original: PacoteFicha, agora = Date.now()): PacoteF
 
   const ficha = p.ficha;
   delete ficha.donoUid;
+  delete ficha.arquivadaEm;
   return {
     ficha: { ...ficha, id: fichaId, nome: `${ficha.nome} (cópia)`, criadoEm: agora, atualizadoEm: agora },
     imagens: p.imagens.map((i) => ({ ...i, id: imagem(i.id), fichaId })),

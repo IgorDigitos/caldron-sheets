@@ -105,6 +105,11 @@ export function lerArquivo(texto: string): ArquivoExport {
     'Lista de perícias inválida',
   );
   exigir(f.faces === undefined || facesValidas(f.faces), 'Faces da Alma inválidas');
+  exigir(
+    f.arquivadaEm == null ||
+      (ehNumero(f.arquivadaEm) && Number.isSafeInteger(f.arquivadaEm) && f.arquivadaEm > 0 && f.arquivadaEm <= 8.64e15),
+    'Data de arquivamento inválida',
+  );
 
   validarLista(dados.itens, 'itens', f.id, (o) => ehTexto(o.nome) && ehNumero(o.qtd) && ehNumero(o.peso));
   validarLista(dados.imagens, 'imagens', f.id, (o) => ehTexto(o.dataUrl) && /^data:image\/(webp|jpeg|png);base64,/.test(o.dataUrl));

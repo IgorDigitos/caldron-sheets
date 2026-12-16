@@ -9,9 +9,48 @@ import { criarSkill } from '../dominio/skills';
 import type { Imagem } from '../midia/imagem';
 import { SKAR } from '../rules/fixtures/skar';
 import type { RepositorioFichas } from './repositorio';
+import { exportarFicha, importarFicha, lerArquivo } from './exportacao';
 
 export function testarRepositorio(nome: string, criar: () => RepositorioFichas | Promise<RepositorioFichas>): void {
   describe(`Repositório ${nome}`, () => {
+    it('arquivar muda só o status; salvar uma cópia velha não desfaz a decisão', async () => {
+      const repo = await criar();
+      const f = { ...criarFicha({ nome: 'Skar', ...SKAR }, 1000), donoUid: 'jogador' };
+      const item = criarItem(f.id, { nome: 'Corda' });
+      await repo.salvar(f);
+      await repo.salvarItem(item);
+
+      await repo.definirArquivamento(f.id, 2000);
+      expect(await repo.obterPacote(f.id)).toMatchObject({ ficha: { ...f, arquivadaEm: 2000 }, itens: [item] });
+      expect(await repo.listar()).toMatchObject([{ id: f.id, arquivadaEm: 2000 }]);
+
+      const antiga = aplicar(f, 'VIDA', 'dano', 5, 3000);
+      delete antiga.donoUid; // remoção de dono ainda funciona
+      await repo.salvar(antiga);
+      expect(await repo.obter(f.id)).toEqual({ ...antiga, arquivadaEm: 2000 });
+
+      await repo.definirArquivamento(f.id, null);
+      await repo.salvar({ ...antiga, arquivadaEm: 2000 }); // edição feita antes de restaurar
+      expect(await repo.obterPacote(f.id)).toMatchObject({ ficha: { ...antiga, arquivadaEm: null }, itens: [item] });
+    });
+
+    it('não cria uma ficha inexistente ao tentar arquivá-la', async () => {
+      const repo = await criar();
+      await expect(repo.definirArquivamento('ausente', 2000)).rejects.toThrow(/não encontrada/);
+      expect(await repo.listar()).toEqual([]);
+    });
+
+    it('backup de ficha arquivada conserva o estado ao exportar e reimportar', async () => {
+      const repo = await criar();
+      const f = criarFicha({ nome: 'Skar' }, 1000);
+      await repo.salvar(f);
+      await repo.definirArquivamento(f.id, 2000);
+      const backup = lerArquivo(JSON.stringify(await exportarFicha(repo, f.id)));
+      expect(backup.ficha.arquivadaEm).toBe(2000);
+      await repo.definirArquivamento(f.id, null);
+      await importarFicha(repo, backup);
+      expect((await repo.obter(f.id))!.arquivadaEm).toBe(2000);
+    });
     it('começa vazio', async () => {
       expect(await (await criar()).listar()).toEqual([]);
     });

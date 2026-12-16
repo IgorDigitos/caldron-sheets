@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import type { RepositorioMesa } from '../dados/mesa';
-import { NOMES_RECURSOS, type Ficha } from '../dominio/ficha';
+import { fichaArquivada, NOMES_RECURSOS, type Ficha } from '../dominio/ficha';
 import { aplicarDescansoCurto, dadosDescansoCurto, expressao, textoRolagem } from '../dominio/descansoCurto';
 import { criarMensagem, type Mensagem } from '../dominio/mesa';
 import { useSessao } from './papel';
@@ -83,6 +83,8 @@ export function DescansoCurto({ ficha, mesa, salvar }: Props) {
 
   const motivo = !mesa
     ? 'O descanso curto precisa da nuvem (o bot rola os dados).'
+    : fichaArquivada(ficha)
+      ? 'Ficha arquivada: restaure para rolar na Mesa.'
     : !uid
       ? 'Entre com sua conta para rolar.'
       : dados.length === 0

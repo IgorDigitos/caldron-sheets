@@ -12,6 +12,7 @@
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocFromCache,
@@ -20,6 +21,7 @@ import {
   onSnapshot,
   query,
   setDoc,
+  updateDoc,
   waitForPendingWrites,
   where,
   writeBatch,
@@ -35,7 +37,7 @@ import type { EntradaJournal } from '../dominio/journal';
 import type { DefRecurso } from '../dominio/recursos';
 import type { Skill } from '../dominio/skills';
 import type { Imagem } from '../midia/imagem';
-import { resumir, type PacoteFicha, type RepositorioFichas, type ResumoFicha } from './repositorio';
+import { preservarArquivamento, resumir, type PacoteFicha, type RepositorioFichas, type ResumoFicha } from './repositorio';
 
 export const COLECOES = {
   fichas: 'personagens',
@@ -60,6 +62,19 @@ type Ouvinte = (estado: EstadoSync) => void;
 /** Lote do Firestore aceita até 500 operações e ~10MB; imagens pesam, então cortamos antes. */
 const MAX_OPS_LOTE = 400;
 const MAX_BYTES_LOTE = 4 * 1024 * 1024;
+
+// Preserva a substituição de campos opcionais no salvamento anterior (ex.: tirar o dono),
+// sem colocar o campo de arquivo na máscara de edição.
+const OPCIONAIS_FICHA = [
+  'ajustes', 'classeInformal', 'idioma', 'altura', 'alinhamento', 'idade', 'pericias', 'faces',
+  'extras', 'personalizados', 'maxPersonalizados', 'donoUid',
+] as const satisfies readonly (keyof Ficha)[];
+
+// Falha na compilação se a Ficha ganhar um campo opcional que não está na lista acima
+// (apagá-lo deixaria de funcionar sem aviso). `arquivadaEm` fica de fora de propósito.
+type CamposOpcionais<T> = { [K in keyof T]-?: object extends Pick<T, K> ? K : never }[keyof T];
+type OpcionalSemLista = Exclude<CamposOpcionais<Ficha>, (typeof OPCIONAIS_FICHA)[number] | 'arquivadaEm'>;
+export const OPCIONAIS_FICHA_COMPLETA: [OpcionalSemLista] extends [never] ? true : OpcionalSemLista = true;
 
 function offline(): boolean {
   return typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -195,7 +210,18 @@ export class RepositorioFirestore implements RepositorioFichas {
 
   salvar(ficha: Ficha): Promise<void> {
     const ref = doc(this.db, COLECOES.fichas, ficha.id);
-    return this.escrever(ref, () => setDoc(ref, ficha));
+    const dados: Record<string, unknown> = { ...preservarArquivamento(ficha) };
+    for (const campo of OPCIONAIS_FICHA) if (dados[campo] === undefined) dados[campo] = deleteField();
+    // mergeFields nos campos de topo substitui mapas inteiros, sem trazer de volta valores removidos.
+    return this.escrever(ref, () => setDoc(ref, dados, { mergeFields: Object.keys(dados) }));
+  }
+
+  async definirArquivamento(id: string, em: number | null): Promise<void> {
+    if (this.opcoes.donoUid) throw new Error('Só o Mestre pode arquivar ou restaurar fichas');
+    const ref = doc(this.db, COLECOES.fichas, id);
+    if (!(await this.lerDoc<Ficha>(ref))) throw new Error('Ficha não encontrada neste aparelho');
+    // A fila offline recebe somente esta chave; o resto da ficha nem entra na operação.
+    await this.escrever(ref, () => updateDoc(ref, { arquivadaEm: em }));
   }
 
   /**

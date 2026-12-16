@@ -9,6 +9,7 @@ import {
   atualDe,
   descreverEntrada,
   extraDe,
+  fichaArquivada,
   maxDe,
   NOMES_RECURSOS,
   RECURSOS,
@@ -47,7 +48,7 @@ export function BoardTela({ repo }: Props) {
 
   // Ao vivo: mudou no celular do jogador, muda aqui.
   useEffect(
-    () => repo.observarFichas(setFichas, () => setErro('Não foi possível acompanhar as fichas.')),
+    () => repo.observarFichas((lista) => setFichas(lista.filter((f) => !fichaArquivada(f))), () => setErro('Não foi possível acompanhar as fichas.')),
     [repo],
   );
 

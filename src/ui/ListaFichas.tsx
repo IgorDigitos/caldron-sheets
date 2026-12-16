@@ -1,9 +1,9 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { criarFicha } from '../dominio/ficha';
+import { criarFicha, fichaArquivada } from '../dominio/ficha';
 import { importarFicha, lerArquivo } from '../dados/exportacao';
 import { clonarFicha } from '../dados/clonagem';
-import type { RepositorioFichas, ResumoFicha } from '../dados/repositorio';
+import { resumir, type RepositorioFichas, type ResumoFicha } from '../dados/repositorio';
 import { nomeDoJogador, useSessao } from './papel';
 import { criarSkill, type DadosSkill } from '../dominio/skills';
 import { SKAR } from '../rules/fixtures/skar';
@@ -20,6 +20,10 @@ export function ListaFichas({ repo, navegar, aviso }: Props) {
   const ehMestre = papel === 'mestre';
   const [fichas, setFichas] = useState<ResumoFicha[] | null>(null);
   const [erro, setErro] = useState('');
+  const [verArquivo, setVerArquivo] = useState(false);
+  const [alterando, setAlterando] = useState<string | null>(null);
+  const numArquivadas = fichas?.filter(fichaArquivada).length ?? 0;
+  const visiveis = fichas?.filter((f) => fichaArquivada(f) === verArquivo);
 
   // Nenhum botão falha em silêncio: qualquer erro aparece na tela.
   const tentar = async (acao: string, fn: () => Promise<void>) => {
@@ -31,10 +35,22 @@ export function ListaFichas({ repo, navegar, aviso }: Props) {
     }
   };
 
-  const carregar = () => tentar('carregar as fichas', async () => setFichas(await repo.listar()));
   useEffect(() => {
-    void carregar();
+    setFichas(null);
+    return repo.observarFichas(
+      (lista) => setFichas(lista.map(resumir)),
+      (e) => setErro(`Não foi possível carregar as fichas: ${(e as Error).message}`),
+    );
   }, [repo]);
+
+  const mudarArquivo = (f: ResumoFicha) => {
+    if (!ehMestre || alterando !== null) return;
+    const restaurar = fichaArquivada(f);
+    setAlterando(f.id);
+    return tentar(restaurar ? 'restaurar a ficha' : 'arquivar a ficha', () =>
+      repo.definirArquivamento(f.id, restaurar ? null : Date.now()),
+    ).finally(() => setAlterando(null));
+  };
 
   const criar = (dados: Parameters<typeof criarFicha>[0], skills: DadosSkill[] = []) =>
     tentar('criar a ficha', async () => {
@@ -72,7 +88,6 @@ export function ListaFichas({ repo, navegar, aviso }: Props) {
     tentar('excluir a ficha', async () => {
       if (!confirm(`Excluir a ficha de ${f.nome}? Isso não pode ser desfeito.`)) return;
       await repo.excluir(f.id);
-      setFichas(await repo.listar());
     });
 
   return (
@@ -88,13 +103,27 @@ export function ListaFichas({ repo, navegar, aviso }: Props) {
         </p>
       )}
 
-      {fichas === null ? (
-        <p class="carregando">Carregando…</p>
-      ) : fichas.length === 0 ? (
-        <p class="vazio">{ehMestre ? 'Nenhuma ficha ainda.' : 'O Mestre ainda não te deu nenhuma ficha.'}</p>
+      {(numArquivadas > 0 || verArquivo) && (
+        <div class="filtros-arquivo" role="group" aria-label="Filtrar fichas">
+          <button type="button" class="btn btn-secundario" aria-pressed={!verArquivo} onClick={() => setVerArquivo(false)}>
+            Ativas
+          </button>
+          <button type="button" class="btn btn-secundario" aria-pressed={verArquivo} onClick={() => setVerArquivo(true)}>
+            Arquivadas ({numArquivadas})
+          </button>
+        </div>
+      )}
+
+      {visiveis === undefined ? (
+        !erro && <p class="carregando">Carregando…</p>
+      ) : visiveis.length === 0 ? (
+        <p class="vazio">
+          {verArquivo ? 'Nenhuma ficha arquivada.' : numArquivadas > 0 ? 'Nenhuma ficha ativa.'
+            : ehMestre ? 'Nenhuma ficha ainda.' : 'O Mestre ainda não te deu nenhuma ficha.'}
+        </p>
       ) : (
         <ul class="lista-fichas">
-          {fichas.map((f) => (
+          {visiveis.map((f) => (
             <li key={f.id}>
               <a href={`#/ficha/${f.id}`} class="cartao-ficha">
                 <strong>{f.nome}</strong>
@@ -109,6 +138,18 @@ export function ListaFichas({ repo, navegar, aviso }: Props) {
                 <button
                   type="button"
                   class="btn-icone"
+                  aria-label={`${verArquivo ? 'Restaurar' : 'Arquivar'} ${f.nome}`}
+                  title={verArquivo ? 'Restaurar ficha' : 'Arquivar ficha'}
+                  disabled={alterando !== null}
+                  onClick={() => void mudarArquivo(f)}
+                >
+                  <span aria-hidden="true">{verArquivo ? '↶' : '↓'}</span>
+                </button>
+              )}
+              {ehMestre && !verArquivo && (
+                <button
+                  type="button"
+                  class="btn-icone"
                   aria-label={`Duplicar ${f.nome}`}
                   title="Duplicar ficha"
                   onClick={() => void duplicar(f)}
@@ -116,7 +157,7 @@ export function ListaFichas({ repo, navegar, aviso }: Props) {
                   ⧉
                 </button>
               )}
-              {ehMestre && (
+              {ehMestre && !verArquivo && (
                 <button
                   type="button"
                   class="btn-icone"
