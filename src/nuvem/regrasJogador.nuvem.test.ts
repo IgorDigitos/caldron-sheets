@@ -62,6 +62,41 @@ beforeEach(async () => {
   });
 });
 
+describe('arquivo de fichas', () => {
+  it('Mestre arquiva e restaura; jogador não muda o status nem perde o acesso existente', async () => {
+    const ficha = mestre().doc('personagens/skar');
+    const propria = jogador().doc('personagens/skar');
+    await assertFails(propria.update({ arquivadaEm: 2000 }));
+    await assertFails(ficha.update({ arquivadaEm: '2000' }));
+    await assertFails(ficha.update({ arquivadaEm: 2000, nome: 'Muda junto' }));
+    await assertSucceeds(ficha.update({ arquivadaEm: 2000 }));
+    await assertSucceeds(propria.get());
+    await assertFails(propria.update({ arquivadaEm: null }));
+    await assertFails(ficha.set(skarDoJogador())); // cliente antigo não apaga o arquivo por acidente
+    await assertSucceeds(propria.update(aplicar(skarDoJogador(), 'VIDA', 'dano', 5, 3000)));
+    await assertFails(env.authenticatedContext(OUTRO).firestore().doc('personagens/skar').get());
+    await assertSucceeds(ficha.update({ arquivadaEm: null }));
+    expect((await propria.get()).data()!.atuais.VIDA).toBe(40);
+  });
+
+  it('ficha restaurada (arquivadaEm: null) ainda aceita edição de cliente antigo, que não envia o campo', async () => {
+    const ficha = mestre().doc('personagens/skar');
+    await assertSucceeds(ficha.update({ arquivadaEm: 2000 }));
+    await assertSucceeds(ficha.update({ arquivadaEm: null }));
+    // Gravação completa sem o campo: é o que um app anterior à mudança faz.
+    await assertSucceeds(jogador().doc('personagens/skar').set(aplicar(skarDoJogador(), 'VIDA', 'dano', 5, 3000)));
+    expect((await ficha.get()).data()!.atuais.VIDA).toBe(40);
+  });
+
+  it('cliente antigo continua barrado em ficha arquivada, para o jogador e para o Mestre', async () => {
+    const ficha = mestre().doc('personagens/skar');
+    await assertSucceeds(ficha.update({ arquivadaEm: 2000 }));
+    const antiga = aplicar(skarDoJogador(), 'VIDA', 'dano', 5, 3000);
+    await assertFails(jogador().doc('personagens/skar').set(antiga));
+    await assertFails(ficha.set(antiga));
+  });
+});
+
 describe('jogador — leitura', () => {
   it('lê a própria ficha e lista só as dele (com filtro)', async () => {
     await assertSucceeds(jogador().doc('personagens/skar').get());

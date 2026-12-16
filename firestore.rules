@@ -126,7 +126,8 @@ service cloud.firestore {
     function edicaoDeJogador() {
       let d = request.resource.data;
       return d.diff(resource.data).affectedKeys()
-          .hasOnly(['atuais', 'extras', 'personalizados', 'historico', 'alteracoes', 'carteira', 'pericias', 'atributos', 'maximos', 'atualizadoEm'])
+          .hasOnly(['atuais', 'extras', 'personalizados', 'historico', 'alteracoes', 'carteira', 'pericias', 'atributos', 'maximos', 'atualizadoEm',
+            'arquivadaEm'])
         && d.atributos.keys().hasOnly(['FOR', 'DES', 'CON', 'INT', 'SAB', 'CAR'])
         && baseIgual('FOR') && baseIgual('DES') && baseIgual('CON')
         && baseIgual('INT') && baseIgual('SAB') && baseIgual('CAR')
@@ -158,13 +159,32 @@ service cloud.firestore {
       allow delete: if ehMestre();
     }
 
+    function arquivoValido(d) {
+      let em = d.get('arquivadaEm', null);
+      return em == null || (em is int && em > 0 && em <= 8640000000000000);
+    }
+
+    // Uma edição normal não pode arquivar/restaurar por acidente. Restaurar é gravar null,
+    // não apagar o campo (que também pode sumir num cliente antigo com a ficha desatualizada).
+    function mudancaDeArquivoIsolada() {
+      let d = request.resource.data;
+      return 'arquivadaEm' in d && arquivoValido(d)
+        && d.diff(resource.data).affectedKeys().hasOnly(['arquivadaEm']);
+    }
+
+    // Cliente antigo regrava a ficha sem o campo; contra `null` isso vale como "sem mudança".
+    function arquivoIntacto() {
+      return request.resource.data.get('arquivadaEm', null) == resource.data.get('arquivadaEm', null);
+    }
+
     match /personagens/{id} {
       allow read: if ehMestre() || (logado() && resource.data.get('donoUid', '') == request.auth.uid);
-      allow create: if ehMestre() && idConfere(id) && request.resource.data.atualizadoEm is number;
+      allow create: if ehMestre() && idConfere(id) && request.resource.data.atualizadoEm is number
+        && arquivoValido(request.resource.data);
       allow delete: if ehMestre();
       allow update: if idConfere(id) && naoMaisVelha() && (
-        ehMestre()
-        || (logado() && resource.data.get('donoUid', '') == request.auth.uid && edicaoDeJogador())
+        (ehMestre() && (arquivoIntacto() || mudancaDeArquivoIsolada()))
+        || (logado() && resource.data.get('donoUid', '') == request.auth.uid && arquivoIntacto() && edicaoDeJogador())
       );
     }
 

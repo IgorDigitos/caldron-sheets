@@ -38,6 +38,17 @@ function escrever(texto: string) {
 }
 
 describe('MesaTela', () => {
+  it('retira ficha arquivada do seletor enquanto a Mesa está aberta', async () => {
+    const { repo, ficha, mesa } = await montar(JOGADOR);
+    expect(await screen.findByRole('option', { name: 'Skar Lionet' })).toBeTruthy();
+    await repo.definirArquivamento(ficha.id, 2000);
+    expect(await screen.findByRole('option', { name: 'Nenhum personagem ativo' })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: 'Skar Lionet' })).toBeNull();
+    escrever('d30+FOR');
+    expect((await screen.findByRole('alert')).textContent).toContain('não tem personagem ativo');
+    expect(mesa.todas('mesa')).toHaveLength(0);
+  });
+
   it('jogador rola como o personagem dele; a tela mostra "aguardando" e depois o resultado do bot', async () => {
     const { mesa, ficha } = await montar(JOGADOR);
     await waitFor(() => expect((screen.getByRole('combobox', { name: 'Falar como' }) as HTMLSelectElement).value).toBe(ficha.id));

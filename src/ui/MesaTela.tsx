@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import { valorAtual, ATRIBUTOS } from '../rules/caldronis';
-import type { Ficha } from '../dominio/ficha';
+import { fichaArquivada, type Ficha } from '../dominio/ficha';
 import {
   criarMensagem,
   descreverEstado,
@@ -19,7 +19,7 @@ import {
 } from '../dominio/mesa';
 import type { Skill } from '../dominio/skills';
 import type { RepositorioMesa } from '../dados/mesa';
-import type { RepositorioFichas, ResumoFicha } from '../dados/repositorio';
+import { resumir, type RepositorioFichas, type ResumoFicha } from '../dados/repositorio';
 import { AbasFicha, Hora } from './comum';
 import { useSessao } from './papel';
 
@@ -39,8 +39,13 @@ function semRede(): boolean {
 export function MesaTela({ repo, mesa, fichaId }: Props) {
   const { papel, uid } = useSessao();
   const ehMestre = papel === 'mestre';
-  const [fichas, setFichas] = useState<ResumoFicha[] | undefined>();
-  const [como, setComo] = useState<string | undefined>(fichaId);
+  const [todas, setTodas] = useState<ResumoFicha[] | undefined>();
+  const [escolha, setEscolha] = useState<string | undefined>(fichaId);
+  const fichas = todas?.filter((f) => !fichaArquivada(f));
+  const fichaDaRotaArquivada = todas?.some((f) => f.id === fichaId && fichaArquivada(f));
+  const como = (escolha === MESTRE && ehMestre) || fichas?.some((f) => f.id === escolha)
+    ? escolha
+    : (ehMestre ? MESTRE : fichas?.[0]?.id);
   const [canal, setCanal] = useState<Canal>('mesa');
   const [mensagens, setMensagens] = useState<Mensagem[] | undefined>();
   const [texto, setTexto] = useState('');
@@ -48,18 +53,10 @@ export function MesaTela({ repo, mesa, fichaId }: Props) {
   const [ficha, setFicha] = useState<Ficha | undefined>();
   const [skills, setSkills] = useState<Skill[]>([]);
 
-  useEffect(() => {
-    let vivo = true;
-    repo.listar().then((l) => {
-      if (!vivo) return;
-      setFichas(l);
-      // Sem ficha escolhida: Mestre fala como Mestre; jogador, como o primeiro personagem dele.
-      setComo((c) => c ?? (ehMestre ? MESTRE : (l[0]?.id ?? MESTRE)));
-    });
-    return () => {
-      vivo = false;
-    };
-  }, [repo, ehMestre]);
+  useEffect(() => repo.observarFichas(
+    (lista) => setTodas(lista.map(resumir)),
+    () => setAviso('Não foi possível carregar as fichas da Mesa.'),
+  ), [repo]);
 
   // Ficha de quem fala: atributos e skills viram botões de rolagem rápida.
   useEffect(() => {
@@ -100,12 +97,22 @@ export function MesaTela({ repo, mesa, fichaId }: Props) {
     );
   }
 
+  if (fichaDaRotaArquivada) {
+    return (
+      <main class="pagina">
+        {cabecalho}
+        <p class="dica">Esta ficha está arquivada. Restaure a ficha para usá-la na Mesa.</p>
+        <a href="#/mesa">Abrir Mesa geral</a>
+      </main>
+    );
+  }
+
   const nomeDeQuemFala = como ? (fichas?.find((f) => f.id === como)?.nome ?? ficha?.nome ?? '') : NOME_MESTRE;
 
   const enviar = async (conteudo: string) => {
     setAviso(null);
     if (!uid) return setAviso('Entre com sua conta para usar a Mesa.');
-    if (!ehMestre && !como) return setAviso('Você ainda não tem personagem.');
+    if (!ehMestre && !como) return setAviso('Você ainda não tem personagem ativo.');
     if (ehRolagem(conteudo) && semRede()) {
       return setAviso('Sem internet: a rolagem precisa de conexão para chegar ao bot.');
     }
@@ -157,8 +164,9 @@ export function MesaTela({ repo, mesa, fichaId }: Props) {
       >
         <label class="campo">
           <span>Falar como</span>
-          <select value={como ?? MESTRE} onChange={(e) => setComo((e.currentTarget as HTMLSelectElement).value || undefined)}>
+          <select value={como ?? MESTRE} onChange={(e) => setEscolha(e.currentTarget.value)}>
             {ehMestre && <option value={MESTRE}>{NOME_MESTRE}</option>}
+            {!ehMestre && fichas?.length === 0 && <option value={MESTRE}>Nenhum personagem ativo</option>}
             {(fichas ?? []).map((f) => (
               <option key={f.id} value={f.id}>
                 {f.nome}
@@ -186,7 +194,7 @@ export function MesaTela({ repo, mesa, fichaId }: Props) {
         )}
       </form>
 
-      {ficha && (
+      {ficha && ficha.id === como && (
         <div class="rolagens-rapidas" aria-label="Rolagens rápidas">
           {ATRIBUTOS.map((a) => (
             <button key={a} type="button" class="btn btn-secundario" onClick={() => void enviar(rolagemDeAtributo(a))}>

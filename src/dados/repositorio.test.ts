@@ -42,6 +42,7 @@ describe('Dexie migra fichas antigas', () => {
     const repo = new RepositorioDexie(nome);
     abertos.push(repo);
     const lida = await repo.obter(antiga.id!);
+    expect(lida!.arquivadaEm).toBeNull();
     expect(lida!.alteracoes).toEqual([]);
     expect(lida!.atuais.VIDA).toBe(45);
   });

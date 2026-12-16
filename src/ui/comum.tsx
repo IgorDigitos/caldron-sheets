@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { atualizarParaRegrasAtuais, type Ficha } from '../dominio/ficha';
+import { atualizarParaRegrasAtuais, fichaArquivada, type Ficha } from '../dominio/ficha';
 import type { DefRecurso } from '../dominio/recursos';
 import type { RepositorioFichas } from '../dados/repositorio';
 
@@ -45,6 +45,7 @@ export function Cabecalho({ ficha }: { ficha: Ficha }) {
   return (
     <header class="cabecalho">
       <h1>{ficha.nome}</h1>
+      {fichaArquivada(ficha) && <p class="dica">Ficha arquivada</p>}
       <p class="subtitulo">{[ficha.raca, ficha.classe, `Nível ${ficha.nivel}`].filter(Boolean).join(' · ')}</p>
     </header>
   );

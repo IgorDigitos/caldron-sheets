@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FichaTela } from './FichaTela';
 import { ContextoSessao, type InfoSessao } from './papel';
@@ -34,6 +34,16 @@ async function montar({ cheio = false, comMesa = true, sessao = JOGADOR } = {}) 
 }
 
 describe('Descanso curto', () => {
+  it('ficha arquivada não pede rolagem ao bot', async () => {
+    const { repo, mesa, ficha } = await montar();
+    await repo.definirArquivamento(ficha.id, 2000);
+    await screen.findByText('Ficha arquivada');
+    const botao = screen.getByRole('button', { name: 'Descanso curto' }) as HTMLButtonElement;
+    expect(botao.disabled).toBe(true);
+    expect(screen.getByText('Ficha arquivada: restaure para rolar na Mesa.')).toBeTruthy();
+    expect(mesa.todas('mesa')).toHaveLength(0);
+  });
+
   it('pede ao bot uma rolagem por recurso, como o personagem', async () => {
     const { mesa, ficha } = await montar();
     expect(screen.getByText('Rola 2d5 Vida, 3d5 Stamina, 2d2 Mana.')).toBeTruthy();
@@ -56,15 +66,17 @@ describe('Descanso curto', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Descanso curto' }));
     await screen.findByText('Descanso curto: aguardando o bot…');
     const porRecurso = Object.fromEntries(mesa.todas('mesa').map((m) => [m.descanso, m.id]));
-    mesa.responder('mesa', porRecurso.VIDA!, { estado: 'feita', totais: [7] });
+    await act(() => mesa.responder('mesa', porRecurso.VIDA!, { estado: 'feita', totais: [7] }));
     expect(await screen.findByText('+7 descanso curto (2d5)')).toBeTruthy();
     expect(screen.getByTestId('valor-VIDA').textContent).toBe('12 / 45');
-    mesa.responder('mesa', porRecurso.STA!, { estado: 'feita', totais: [11] });
-    mesa.responder('mesa', porRecurso.MANA!, { estado: 'feita', totais: [4] });
+    await act(() => {
+      mesa.responder('mesa', porRecurso.STA!, { estado: 'feita', totais: [11] });
+      mesa.responder('mesa', porRecurso.MANA!, { estado: 'feita', totais: [4] });
+    });
     await waitFor(() => expect(screen.getByTestId('valor-MANA').textContent).toBe('11 / 12'));
     expect(screen.getByTestId('valor-STA').textContent).toBe('16 / 20');
     // Outra mudança na mensagem (ex.: envio ao Discord) não soma de novo.
-    mesa.responder('mesa', porRecurso.VIDA!, { discord: 'enviado' });
+    await act(() => mesa.responder('mesa', porRecurso.VIDA!, { discord: 'enviado' }));
     await waitFor(async () => expect((await repo.obter(ficha.id))!.atuais).toEqual({ VIDA: 12, STA: 16, MANA: 11 }));
     expect(screen.getByTestId('valor-VIDA').textContent).toBe('12 / 45');
     expect(screen.queryByText('Descanso curto: aguardando o bot…')).toBeNull();
@@ -75,7 +87,7 @@ describe('Descanso curto', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Descanso curto' }));
     await screen.findByText('Descanso curto: aguardando o bot…');
     const vida = mesa.todas('mesa').find((m) => m.descanso === 'VIDA')!;
-    mesa.responder('mesa', vida.id, { estado: 'expirada', erro: 'O bot estava desligado: não foi rolada.' });
+    await act(() => mesa.responder('mesa', vida.id, { estado: 'expirada', erro: 'O bot estava desligado: não foi rolada.' }));
     const alerta = await screen.findByRole('alert');
     expect(within(alerta).getByText(/Vida: O bot estava desligado/)).toBeTruthy();
   });
@@ -92,7 +104,7 @@ describe('Descanso curto', () => {
 
   it('não aplica rolagem de outra pessoa', async () => {
     const { mesa, ficha } = await montar();
-    await mesa.enviar('mesa', {
+    await act(() => mesa.enviar('mesa', {
       id: 'x',
       autorUid: 'outro',
       fichaId: ficha.id,
@@ -103,7 +115,7 @@ describe('Descanso curto', () => {
       estado: 'feita',
       totais: [9],
       descanso: 'VIDA',
-    });
+    }));
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.getByTestId('valor-VIDA').textContent).toBe('5 / 45');
   });

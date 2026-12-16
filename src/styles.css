@@ -151,6 +151,21 @@ h2 {
 }
 
 /* Lista */
+.filtros-arquivo {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.filtros-arquivo [aria-pressed="true"] {
+  border-color: var(--accent);
+}
+
+.lista-fichas .btn-icone {
+  flex-shrink: 0;
+}
+
 .lista-fichas {
   list-style: none;
   padding: 0;
